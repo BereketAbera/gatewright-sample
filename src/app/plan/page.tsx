@@ -9,7 +9,7 @@ const weeks = [
     "The app's slowest routes, and which pages are personal. Agree with the team what “down” means and what number to hold.",
   ] },
   { when: "Days 3 to 5", title: "Sort and count, without refusing anyone yet", items: [
-    "The probe pattern, the crawler check and the per-address limits go live with limit_req_dry_run on: Nginx logs what it would refuse and serves everything.",
+    "The probe pattern, the crawler check and the per-address limits go live log-only: the config's enforce switch off and limit_req_dry_run on. Nginx logs what it would refuse and serves everything.",
     "Compare the would-be refusals with real customers and real crawlers. Adjust the rates to this platform's traffic, not to the sample's.",
     "A log format that records the decision, the cache status and the hostname, so every later question has data behind it.",
   ] },
@@ -17,7 +17,7 @@ const weeks = [
     "Probes and fake crawlers first: they have no false positives to speak of. Then the per-address limits.",
     "The page cache for anonymous pages, then the render budget per customer site, each watched for a day before the next.",
     "CrowdSec: the scenario that bans on the first probe, its search-engine allow-list switched on, and a bait path listed as disallowed in robots.txt, so that a client which ignores the file bans itself.",
-    "Limits by network as well as by address, for the networks the logs show a swarm coming from.",
+    "Limits by network as well as by address, for the networks the logs show a swarm coming from. IPv6 visitors are counted by their /64, since one subscriber holds a whole /64 and can rotate through it.",
     "A pilot of customer domains behind the edge with a few willing customers.",
   ] },
   { when: "Handover", title: "The team runs it without me", items: [
@@ -36,7 +36,7 @@ const edge = [
 ];
 
 const guidance = [
-  { source: "NGINX, rate limiting", href: "https://blog.nginx.org/blog/rate-limiting-nginx", says: "Use burst with nodelay for most sites. Exempt known-good clients with an empty key. Try limits with dry run before enforcing.", here: "Followed. Verified crawlers are exempt by an empty key, and the plan starts in dry run." },
+  { source: "NGINX, rate limiting", href: "https://blog.nginx.org/blog/rate-limiting-nginx", says: "Use burst with nodelay for most sites. Exempt known-good clients with an empty key. Try limits with dry run before enforcing.", here: "Followed. Verified crawlers are exempt by an empty key, and the plan starts log-only: dry run for the limits, and a switch that turns the refusals into log lines." },
   { source: "NGINX, caching dynamic pages", href: "https://blog.nginx.org/blog/benefits-of-microcaching-nginx", says: "A very short cache with a lock, stale serving and upstream keepalive absorbs repeated reads.", here: "Followed: 15 seconds, one request refreshes, the rest get the last good copy." },
   { source: "OWASP, denial of service", href: "https://cheatsheetseries.owasp.org/cheatsheets/Denial_of_Service_Cheat_Sheet.html", says: "Rate limits, timeouts on reading a request, size caps, caching, and degrading gracefully.", here: "Added after this read: request timeouts, a body size cap, and resetting stalled connections." },
   { source: "OWASP, bot management", href: "https://cheatsheetseries.owasp.org/cheatsheets/Bot_Management_and_Anti-Automation_Cheat_Sheet.html", says: "Layers, limits by address and by network, a bait path, logging every decision, CAPTCHA as a last resort. It prefers slowing a client to blocking it on one signal.", here: "Mostly followed. One difference: a request for /.env or /wp-login on a platform that serves neither is closed at once, because it is not a weak signal. The pattern runs log-only first to catch a customer path it would hit." },
@@ -116,9 +116,9 @@ export default function PlanPage() {
         <div className="grid gap-4 md:grid-cols-2">
           {[
             { t: "Mark public pages cacheable", d: "Next.js sends private, no-store on server-rendered pages. The sample tells Nginx to ignore that for anonymous visitors. The better fix is in the app: public pages are rendered so that Next.js marks them cacheable, personal pages stay private, and neither Nginx nor the edge has to guess. The cache key keeps what Next.js needs to tell a page from navigation data, as the sample's does." },
-            { t: "A session Nginx can trust", d: "The sample treats any session= cookie as signed in. In production a scraper could send one and skip the cache. The check has to be a signed value Nginx can verify, or a header the app sets after it has verified the session." },
+            { t: "A session Nginx can trust", d: "The sample treats any cookie whose name looks like a session as signed in: it skips the cache and is counted against a second budget for the same site. A made-up cookie cannot get past the ceiling, but it can spend that site's member budget. The lasting fix is a signed value Nginx can verify, or a header the app sets after it has verified the session." },
             { t: "Refuse probes in the app too", d: "The sample's proxy.ts refuses the same probe paths before any page code runs. It is the last line, for a request that reaches the app by a route nobody planned for. This site runs it: try /wp-login.php." },
-            { t: "Stay on a patched Next.js", d: "Several 2025 and 2026 advisories for self-hosted Next.js were fixed only by upgrading. The sample's Nginx drops the x-middleware-subrequest header, which closes the 2025 middleware bypass at the proxy, but that is a second line, not a substitute. The releases I found as current minimums on 7 December 2026 were 16.4.5 and 15.5.29; the advisories page is the source to check." },
+            { t: "Stay on a patched Next.js", d: "Several 2025 and 2026 advisories for self-hosted Next.js were fixed only by upgrading. The sample's Nginx drops the x-middleware-subrequest header, which closes the 2025 middleware bypass at the proxy, but that is a second line, not a substitute. The project's security advisories list the fixed releases; I would check the running version against them in the first week." },
           ].map((c) => (
             <div key={c.t} className="card">
               <p className="h3">{c.t}</p>
@@ -204,6 +204,16 @@ export default function PlanPage() {
           </ul>
         </section>
       </div>
+
+      <section className="card" aria-labelledby="team">
+        <h2 id="team" className="h3">How I would work with your developers</h2>
+        <ul className="mt-3 list-disc space-y-2 pl-5 text-[.9375rem]">
+          <li>Every rule goes in as a pull request with the log lines that justify it, and starts log-only.</li>
+          <li>A new customer hostname needs nothing set up by hand. The limits and budgets are keyed by hostname, so they apply from the moment a hostname is added.</li>
+          <li>A short runbook: what each answer means (403, 429, 503, a closed connection), how to exempt a customer or an address, and how to switch one layer off.</li>
+          <li>A half-hour review of the decisions log each week with whoever is on call, until the numbers are boring.</li>
+        </ul>
+      </section>
 
       <section className="card max-w-[80ch]" aria-labelledby="scope">
         <h2 id="scope" className="h3">Where this work ends</h2>

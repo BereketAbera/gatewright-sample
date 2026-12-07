@@ -39,5 +39,5 @@ pnpm dev            # the site, on http://localhost:3000
 - Played by the replay: Cloudflare. Requests arrive from 127.0.0.1 with the visitor's address in `CF-Connecting-IP`, which the configs trust from that address only.
 - Not reproduced: CrowdSec, the ban after five 404s, the bot challenge and Cloudflare's firewall. They act beside Nginx.
 - A sample of two published crawler ranges stands in for the full lists, which production would refresh daily.
-- Any `session=` cookie counts as signed in. Production needs a session Nginx can verify.
+- Any cookie whose name looks like a session counts as signed in: it skips the cache and is counted against a second budget for the same site. Production needs a session Nginx can verify.
 - Customer names and hostnames are fictional.

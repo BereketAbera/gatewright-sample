@@ -202,8 +202,23 @@ export default function TestPage() {
             app stays up, not that scraping drops to zero.
           </li>
           <li>
-            A request carrying any <code className="code-inline">session=</code> cookie skips the cache and the anonymous budget in this sample.
-            In production that check must be a signed session, or a scraper can send the cookie.
+            The baseline is Nginx alone, so it is harsher than the real platform: CrowdSec would probably have banned some of the scanner
+            and swarm addresses partway through the burst.
+          </li>
+          <li>
+            The customers in the replay read 18 popular pages, and those were in the cache when the bots arrived three seconds later. A
+            customer opening a page nobody has read lately competes with the swarm for that site&rsquo;s render budget and can get a 503.
+            That case is not measured here. The answers to it are the last good copy, a longer cache for public pages, and the app marking
+            them cacheable.
+          </li>
+          <li>
+            A request carrying a cookie that looks like a session skips the cache and is counted against a second budget for the same site.
+            A made-up cookie cannot get past the ceiling, but it can spend that site&rsquo;s member budget. The lasting fix is a signed
+            session that Nginx or the app verifies.
+          </li>
+          <li>
+            The replay sends pages only. The allowance for navigation data, the image route and the budget for cookie-carrying requests are
+            in the config and were checked by hand, not under load.
           </li>
         </ul>
       </section>

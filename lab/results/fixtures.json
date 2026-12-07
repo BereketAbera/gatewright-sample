@@ -8,7 +8,7 @@
       "ip": "203.0.113.201",
       "got": {
         "status": 200,
-        "cache": "HIT"
+        "cache": "STALE"
       }
     },
     {
@@ -129,7 +129,7 @@
       "ua": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
       "ip": "66.249.66.78",
       "got": {
-        "status": 444,
+        "status": 404,
         "cache": null
       }
     },
@@ -176,8 +176,70 @@
         "status": 200,
         "cache": "MISS"
       }
+    },
+    {
+      "id": "customer-auth-cookie",
+      "host": "fernhill-yoga.example",
+      "path": "/account",
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+      "ip": "203.0.113.208",
+      "cookie": "theme=dark; __Secure-auth.token=xyz",
+      "got": {
+        "status": 200,
+        "cache": "BYPASS"
+      }
+    },
+    {
+      "id": "probe-word-in-a-search",
+      "host": "www.olive-ember.example",
+      "path": "/search?q=contact.php",
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+      "ip": "203.0.113.209",
+      "got": {
+        "status": 200,
+        "cache": "MISS"
+      }
+    },
+    {
+      "id": "probe-path-in-a-redirect",
+      "host": "www.olive-ember.example",
+      "path": "/login?next=/wp-admin/",
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+      "ip": "203.0.113.210",
+      "got": {
+        "status": 200,
+        "cache": "MISS"
+      }
+    },
+    {
+      "id": "api-route",
+      "host": "www.olive-ember.example",
+      "path": "/api/contact",
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+      "ip": "203.0.113.212",
+      "got": {
+        "status": 200,
+        "cache": null
+      }
+    },
+    {
+      "id": "old-wordpress-image-path",
+      "host": "shop.harbour-cycle.example",
+      "path": "/wp-content/uploads/logo.png",
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+      "ip": "203.0.113.211",
+      "got": {
+        "status": 200,
+        "cache": "MISS"
+      }
     }
   ],
+  "cacheKey": {
+    "first": "MISS",
+    "again": "HIT",
+    "pageTwo": "MISS",
+    "tracking": "HIT"
+  },
   "burst": {
     "sent": 20,
     "passed": 9,

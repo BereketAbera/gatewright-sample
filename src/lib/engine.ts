@@ -21,9 +21,9 @@ export type Decision = {
   steps: Step[];
   /** Counted against the per-address limits. Verified crawlers and refused requests are not. */
   rateLimited: boolean;
-  /** May be answered from the page cache, and may fill it. Signed-in visitors never do either. */
+  /** May be answered from the page cache, and may fill it. Signed-in visitors and API routes never do either. */
   cacheable: boolean;
-  /** Counted against the site's render budget when it is a cache miss. */
+  /** Counted against the site's anonymous render budget when it is a cache miss. */
   budgeted: boolean;
   summary: string;
 };
@@ -36,12 +36,16 @@ export const rules = {
     { cidr: "157.55.39.0/24", name: "Bingbot" },
   ],
   crawlerNames: /(googlebot|bingbot)/i,
-  probeExtension: /\.(php|asp|aspx|jsp|cgi)(\?|$)/i,
-  probePath: /\/(\.env|\.git|wp-login|wp-admin|wp-content|wp-includes|xmlrpc|phpmyadmin|cgi-bin)(\/|\.|\?|$)/i,
-  sessionCookie: /session=/i,
-  perClient: { rate: 2, burst: 8 },   // one address on one customer's site
-  perAddress: { rate: 3, burst: 12 }, // one address across every site
+  // Both are tested against the path alone, never the query string.
+  probeExtension: /\.(php|asp|aspx|jsp|cgi)$/i,
+  probePath: /\/(\.env|\.git|wp-login|wp-admin|xmlrpc|phpmyadmin|cgi-bin)(\/|\.|$)/i,
+  sessionCookie: /(session|auth|token)[^=;]*=/i,
+  perClient: { rate: 2, burst: 8 },   // pages: one address on one customer's site
+  perAddress: { rate: 3, burst: 12 }, // pages: one address across every site
+  perNav: { rate: 15, burst: 30 },    // in-app navigation data: one address across every site
   renders: { rate: 30, burst: 30 },   // anonymous cache misses, per customer site
+  members: { rate: 60, burst: 60 },   // cookie-carrying requests, per customer site
+  everyone: { rate: 200, burst: 200 }, // every render, the whole app
   cacheSeconds: 15,
 } as const;
 
@@ -62,13 +66,13 @@ export function inRange(ip: string, cidr: string) {
 export const verifiedCrawler = (ip: string) => rules.crawlerRanges.find((r) => inRange(ip, r.cidr)) ?? null;
 
 const order: { id: StepId; title: string; config: string }[] = [
-  { id: "probe",         title: "Is this a path no customer site has?",        config: "if ($probe) { return 444; }" },
+  { id: "probe",         title: "Is this a path no customer site has?",        config: "if ($probe_action = close) { return 444; }" },
   { id: "fake-crawler",  title: "Does it claim to be a search crawler?",       config: "if ($fake_crawler) { return 403; }" },
   { id: "static",        title: "Is it a build asset?",                        config: "location /_next/static/ { ... }" },
   { id: "hostname",      title: "Is the hostname one of our customers?",       config: 'if ($tenant = "") { return 404; }' },
   { id: "limits",        title: "Per-address limits",                          config: "limit_req zone=perclient burst=8 nodelay; limit_req zone=peraddr burst=12 nodelay;" },
-  { id: "cache",         title: "Page cache",                                  config: "proxy_cache pages; proxy_cache_valid 200 15s; proxy_cache_bypass $signed_in;" },
-  { id: "render-budget", title: "Render budget for this customer's site",      config: "limit_req zone=renders burst=30 nodelay;" },
+  { id: "cache",         title: "Page cache",                                  config: "proxy_cache pages; proxy_cache_valid 200 15s; proxy_cache_bypass $signed_in $http_x_middleware_prefetch;" },
+  { id: "render-budget", title: "Render budgets",                              config: "limit_req zone=renders burst=30 nodelay; limit_req zone=members burst=60 nodelay; limit_req zone=everyone burst=200 nodelay;" },
   { id: "app",           title: "The Next.js app",                             config: "proxy_pass http://app;" },
 ];
 
@@ -78,15 +82,21 @@ export function decide(req: LabRequest): Decision {
   const claims = rules.crawlerNames.test(req.userAgent);
   const signedIn = rules.sessionCookie.test(req.cookie ?? "");
   const tenant = rules.hostnames[req.host.toLowerCase()] ?? "";
-  const isStatic = req.path.startsWith("/_next/static/");
+  const uri = req.path.split("?")[0]; // rules read the path; the query string never decides
+  const isStatic = uri.startsWith("/_next/static/");
+  const isApi = uri.startsWith("/api/");
   const details: Partial<Record<StepId, string>> = {};
   let status: Decision["status"] = 200;
   let decidedBy: StepId = "app";
   let trafficClass: TrafficClass = crawler && claims ? "crawler" : "customer";
   let summary = "";
 
-  const probe = rules.probeExtension.test(req.path) || rules.probePath.test(req.path);
-  if (probe) {
+  const probe = rules.probeExtension.test(uri) || rules.probePath.test(uri);
+  if (probe && crawler) {
+    status = 404; decidedBy = "probe";
+    details.probe = `Yes, but ${req.ip} is a verified ${crawler.name} address, most likely following an old link. It gets a plain 404, so the search engine drops the address and the crawl is not cut off.`;
+    summary = "Not found. A verified crawler asking for a probe path is told the page does not exist, and nothing more.";
+  } else if (probe) {
     status = 444; decidedBy = "probe"; trafficClass = "hostile";
     details.probe = "Yes. The connection is closed without a reply, before any limit is counted and before the app is asked for anything.";
     summary = "Closed without a reply. One request to a path like this is enough to know what it is.";
@@ -114,13 +124,18 @@ export function decide(req: LabRequest): Decision {
           details.hostname = `Yes: ${tenant}.`;
           details.limits = crawler
             ? "Not counted. Verified crawlers have no per-address limit, so a crawl is never throttled."
-            : `Counted: ${rules.perClient.rate} pages a second on this site (burst ${rules.perClient.burst}) and ${rules.perAddress.rate} a second across all sites (burst ${rules.perAddress.burst}). Over either, the answer is 429. They are loose on purpose: an office of real people can share one address.`;
+            : `Counted: ${rules.perClient.rate} pages a second on this site (burst ${rules.perClient.burst}) and ${rules.perAddress.rate} a second across all sites (burst ${rules.perAddress.burst}). Over either, the answer is 429. They are loose on purpose: an office of real people can share one address. The small data requests Next.js makes as links come into view have their own allowance (${rules.perNav.rate} a second), so a link-heavy page does not use up a reader's pages.`;
           details.cache = signedIn
-            ? "Skipped. A signed-in visitor never gets a cached page and never fills the cache."
-            : `Looked up by hostname and path; query strings such as ?ref= are ignored. A copy up to ${rules.cacheSeconds} seconds old is served without asking the app.`;
-          details["render-budget"] = signedIn || crawler
-            ? "Not counted. Signed-in visitors and verified crawlers do not use the anonymous budget."
-            : `Only on a cache miss: at most ${rules.renders.rate} renders a second for this site (burst ${rules.renders.burst}). Over it, the last good copy is served if there is one, else 503 with Retry-After.`;
+            ? "Skipped. A request with a session cookie never gets a cached page and never fills the cache."
+            : isApi
+              ? "Skipped. API routes have a location of their own with no cache."
+              : `Looked up by hostname, path and the parameters pages read (page and q); others such as ?ref= or ?utm_source= are ignored. A copy up to ${rules.cacheSeconds} seconds old is served without asking the app.`;
+          const whole = `The whole app is never asked for more than ${rules.everyone.rate} renders a second.`;
+          details["render-budget"] = crawler
+            ? `Not counted against a site's budget. ${whole}`
+            : signedIn
+              ? `Counted against this site's budget for cookie-carrying requests (${rules.members.rate} a second), not the anonymous one. Nginx cannot tell a real session from a made-up cookie, so a cookie moves the request to a second budget instead of past the ceiling. ${whole}`
+              : `Only on a cache miss: at most ${rules.renders.rate} renders a second for this site (burst ${rules.renders.burst}). Over it, the last good copy is served if there is one, else 503 with Retry-After. ${whole}`;
           details.app = "Renders the page when nothing above answered first.";
           summary = signedIn
             ? "Passed to the app every time: signed-in pages are personal, so they are never cached."
@@ -145,7 +160,7 @@ export function decide(req: LabRequest): Decision {
   return {
     status, trafficClass, decidedBy, steps, summary,
     rateLimited: page && !crawler,
-    cacheable: served && (isStatic || !signedIn),
+    cacheable: served && (isStatic || (!signedIn && !isApi)),
     budgeted: page && !signedIn && !crawler,
   };
 }

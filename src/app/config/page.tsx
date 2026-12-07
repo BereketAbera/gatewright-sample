@@ -21,34 +21,44 @@ const SOURCES = {
 // The line is looked up in the file, so the notes follow the config when it changes.
 const NOTES: { anchor: string; title: string; text: string }[] = [
   {
-    anchor: "geo $verified_crawler",
-    title: "Verified crawlers",
-    text: "Search crawlers are verified by address, not by name. A request that uses Googlebot's name from any other address is refused, and a verified crawler is never rate limited.",
+    anchor: "geo $enforce",
+    title: "Roll-out switches",
+    text: "Week one runs log-only: every match is written to the decisions log and nothing is refused. The log shows which real requests a rule would hit before the rule is allowed to hit anything.",
   },
   {
-    anchor: "map $request_uri $probe",
+    anchor: "geo $verified_crawler",
+    title: "Verified crawlers",
+    text: "Search crawlers are verified by address, not by name. A request that uses Googlebot's name from any other address is refused, and a verified crawler is never rate limited. If the range list goes stale the rule stops refusing, so an old list fails open.",
+  },
+  {
+    anchor: "map $uri $probe",
     title: "Probe paths",
-    text: "Paths no customer site has. The connection is closed on the first request, before any limit is counted.",
+    text: "Paths no customer site has, matched on the path alone and never on the query string. The connection is closed on the first request, before any limit is counted. A verified crawler gets a plain 404 instead.",
+  },
+  {
+    anchor: "$http_rsc\" $kind",
+    title: "Pages and navigation data",
+    text: "Next.js fetches small data files as links come into view. They are counted on their own, looser allowance, so a link-heavy page cannot use up a real reader's pages, and adding the header does not get a scraper out of being counted.",
   },
   {
     anchor: "zone=peraddr",
     title: "Per-address limits",
-    text: "Two per-address limits: one per site, one across all sites. The second exists because the first test run showed a scraper getting a fresh allowance on every hostname.",
-  },
-  {
-    anchor: "proxy_cache_key",
-    title: "Page cache",
-    text: "A short page cache keyed by hostname and path. A flood of readers costs the app one render per page; random query strings do not create new entries.",
+    text: "Two per-address limits for pages: one per site, one across all sites. The second exists because the first test run showed a scraper getting a fresh allowance on every hostname.",
   },
   {
     anchor: "zone=renders:10m",
-    title: "Render budget",
-    text: "The render budget: a ceiling on anonymous cache misses per customer site. A swarm spread over hundreds of addresses stays under every per-address limit; this is the limit it cannot spread around.",
+    title: "Render budgets",
+    text: "A ceiling on anonymous cache misses per customer site. A swarm spread over hundreds of addresses stays under every per-address limit; this is the limit it cannot spread around. Requests with a session cookie have a second budget for the same site, so a made-up cookie is not a way past it, and one ceiling covers the whole app.",
+  },
+  {
+    anchor: "proxy_cache_key ",
+    title: "Page cache",
+    text: "A short page cache keyed by hostname, path and the parameters pages read. A flood of readers costs the app one render per page, tracking parameters do not create new entries, and an answer that sets a cookie is never stored.",
   },
   {
     anchor: "listen 127.0.0.1:8083",
     title: "Second hop",
-    text: "The budget sits on a second hop that only cache misses reach, because Nginx counts rate limits before it looks in the cache.",
+    text: "The budgets sit on a second hop that only cache misses reach, because Nginx counts rate limits before it looks in the cache.",
   },
 ];
 

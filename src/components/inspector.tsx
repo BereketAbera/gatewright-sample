@@ -58,7 +58,7 @@ export function Inspector() {
           {field("path", "Path")}
           {field("userAgent", "User agent")}
           {field("ip", "Visitor address", "As Cloudflare reports it in CF-Connecting-IP. Googlebot's sample range is 66.249.64.0/19.")}
-          {field("cookie", "Cookie", "A cookie containing session= marks a signed-in visitor.")}
+          {field("cookie", "Cookie", "A cookie whose name contains session, auth or token marks a signed-in visitor.")}
           <div>
             <label className="label" htmlFor={`${uid}-rate`}>Requests a second from this address, kept up for 30 seconds</label>
             <input id={`${uid}-rate`} className="field num max-w-32" type="number" min={0} max={50} step={0.5} value={perSecond}

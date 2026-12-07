@@ -17,9 +17,9 @@ const tried = [
 export default function Overview() {
   const before = servedShare(baseline, people), after = servedShare(layered, people);
   const numbers = [
-    { label: "Customer requests that got a page", before: pct(before), after: pct(after), note: `of ${baseline.classes.customer.sent + (baseline.classes.member?.sent ?? 0)} sent in each run` },
+    { label: "Customer requests that got a page", before: pct(before), after: pct(after), note: `of about ${(baseline.classes.customer.sent + (baseline.classes.member?.sent ?? 0)).toLocaleString("en-US")} sent in each run` },
     { label: "Customer wait, 95th percentile", before: ms(baseline.classes.customer.p95ms), after: ms(layered.classes.customer.p95ms), note: "for the requests that were answered" },
-    { label: "Scanner and fake-crawler requests that reached the app", before: String(reached(baseline, unwanted)), after: String(reached(layered, unwanted)), note: `of ${baseline.classes.scanner.sent + baseline.classes.fake.sent} sent in each run` },
+    { label: "Scanner and fake-crawler requests that reached the app", before: reached(baseline, unwanted).toLocaleString("en-US"), after: reached(layered, unwanted).toLocaleString("en-US"), note: `of about ${(baseline.classes.scanner.sent + baseline.classes.fake.sent).toLocaleString("en-US")} sent in each run` },
   ];
   return (
     <div className="space-y-14">
@@ -28,7 +28,7 @@ export default function Overview() {
         <h1 className="h1 max-w-[22ch]">Sort the traffic first. Then the limits can be strict.</h1>
         <p className="lede">
           A white-label platform serves many customer sites from one Next.js app behind Nginx, and bots keep taking it down.
-          I set up the measures from the brief, replayed a mixed burst of traffic until the app stopped answering, then ran the
+          I set up the Nginx-side measures from the brief and replayed a mixed burst of traffic at them, then ran the
           same burst through a layered config. Both configs, the replay script and the results are here.
         </p>
         <div className="flex flex-wrap gap-3">

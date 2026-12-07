@@ -27,6 +27,11 @@ const requests = [
   { id: "php-in-a-word",        host: "www.olive-ember.example",    path: "/menu/phpless-pasta",   ua: BROWSER,   ip: "203.0.113.205" },
   { id: "probe-name-in-a-title", host: "www.olive-ember.example",   path: "/blog/wp-login-tips",   ua: BROWSER,   ip: "203.0.113.206" },
   { id: "vendor-page",          host: "shop.harbour-cycle.example", path: "/vendor/acme",          ua: BROWSER,   ip: "203.0.113.207" },
+  { id: "customer-auth-cookie", host: "fernhill-yoga.example",      path: "/account",              ua: BROWSER,   ip: "203.0.113.208", cookie: "theme=dark; __Secure-auth.token=xyz" },
+  { id: "probe-word-in-a-search",   host: "www.olive-ember.example", path: "/search?q=contact.php", ua: BROWSER,  ip: "203.0.113.209" },
+  { id: "probe-path-in-a-redirect", host: "www.olive-ember.example", path: "/login?next=/wp-admin/", ua: BROWSER, ip: "203.0.113.210" },
+  { id: "api-route",            host: "www.olive-ember.example",    path: "/api/contact",          ua: BROWSER,   ip: "203.0.113.212" },
+  { id: "old-wordpress-image-path", host: "shop.harbour-cycle.example", path: "/wp-content/uploads/logo.png", ua: BROWSER, ip: "203.0.113.211" },
 ];
 
 function one(r) {
@@ -52,6 +57,16 @@ const passed = burst.filter((b) => b.status === 200).length;
 // The same address on another customer's hostname has its own allowance.
 const otherHost = await one({ ...burstReq, host: "fernhill-yoga.example" });
 
+// The cache key: the same page twice, then page two, then a tracking parameter. Page two must be
+// its own entry; the tracking parameter must not make one.
+const keyReq = { host: "www.olive-ember.example", ua: BROWSER, ip: "203.0.113.251" };
+const keyPath = `/journal-${Date.now()}`;
+const first = await one({ ...keyReq, path: keyPath });
+const again = await one({ ...keyReq, path: keyPath });
+const pageTwo = await one({ ...keyReq, path: `${keyPath}?page=2` });
+const tracking = await one({ ...keyReq, path: `${keyPath}?utm_source=mail` });
+const cacheKey = { first: first.cache, again: again.cache, pageTwo: pageTwo.cache, tracking: tracking.cache };
+
 fs.mkdirSync("lab/results", { recursive: true });
-fs.writeFileSync("lab/results/fixtures.json", JSON.stringify({ singles, burst: { sent: 20, passed, limited: burst.filter((b) => b.status === 429).length, otherHostStatus: otherHost.status } }, null, 2) + "\n");
-console.log(`fixtures: ${singles.map((s) => s.id + "=" + s.got.status).join(" ")} | burst passed ${passed}/20, other host ${otherHost.status}`);
+fs.writeFileSync("lab/results/fixtures.json", JSON.stringify({ singles, cacheKey, burst: { sent: 20, passed, limited: burst.filter((b) => b.status === 429).length, otherHostStatus: otherHost.status } }, null, 2) + "\n");
+console.log(`fixtures: ${singles.map((s) => s.id + "=" + s.got.status).join(" ")} | cache key ${JSON.stringify(cacheKey)} | burst passed ${passed}/20, other host ${otherHost.status}`);

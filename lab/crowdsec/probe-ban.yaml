@@ -1,12 +1,18 @@
 # NOT RUN in this sample's test, and to be checked against your CrowdSec version before use.
 # A scenario for the step Nginx alone cannot do: ban the address for everything after its
 # first probe, instead of after five 404s in a minute. A "trigger" scenario fires on one event.
+# Two cautions before it goes live:
+#   - A page on someone else's site can embed an image that points at /wp-login.php here, and a
+#     visitor's browser will then request it. Keep the ban short (minutes), and leave out
+#     requests whose Referer is one of your customers' sites.
+#   - Behind Cloudflare the bouncer must act on the visitor's address (CF-Connecting-IP), or it
+#     bans a Cloudflare address and every visitor behind it.
 type: trigger
 name: sample/first-probe-ban
 description: "Ban on the first request for a path no customer site has"
 filter: |
   evt.Meta.log_type == 'http_access-log' &&
-  evt.Meta.http_path matches '(?i)(\\.(php|asp|aspx|jsp|cgi)$|/(\\.env|\\.git|wp-login|wp-admin|xmlrpc|phpmyadmin|cgi-bin))'
+  evt.Meta.http_path matches '(?i)(\\.(php|asp|aspx|jsp|cgi)$|/(\\.env|\\.git|wp-login|wp-admin|xmlrpc|phpmyadmin|cgi-bin)(/|\\.|$))'
 groupby: evt.Meta.source_ip
 blackhole: 5m
 labels:
