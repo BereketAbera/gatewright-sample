@@ -1,0 +1,14 @@
+# NOT RUN in this sample's test, and to be checked against your CrowdSec version before use.
+# A scenario for the step Nginx alone cannot do: ban the address for everything after its
+# first probe, instead of after five 404s in a minute. A "trigger" scenario fires on one event.
+type: trigger
+name: sample/first-probe-ban
+description: "Ban on the first request for a path no customer site has"
+filter: |
+  evt.Meta.log_type == 'http_access-log' &&
+  evt.Meta.http_path matches '(?i)(\\.(php|asp|aspx|jsp|cgi)$|/(\\.env|\\.git|wp-login|wp-admin|xmlrpc|phpmyadmin|cgi-bin))'
+groupby: evt.Meta.source_ip
+blackhole: 5m
+labels:
+  remediation: true
+  service: http

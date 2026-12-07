@@ -1,0 +1,92 @@
+{
+  "name": "layered",
+  "seconds": 20,
+  "leadInSeconds": 3,
+  "app": {
+    "rendered": 2084,
+    "byClass": {
+      "member": 171,
+      "customer": 29,
+      "crawler": 7,
+      "swarm": 1877
+    },
+    "longestQueue": 23,
+    "answeredAgainAfterMs": 12
+  },
+  "classes": {
+    "customer": {
+      "clients": 60,
+      "sent": 961,
+      "status": {
+        "200": 961
+      },
+      "servedFromCache": 945,
+      "reachedApp": 29,
+      "p50ms": 0,
+      "p95ms": 1,
+      "maxMs": 503
+    },
+    "member": {
+      "clients": 15,
+      "sent": 171,
+      "status": {
+        "200": 171
+      },
+      "servedFromCache": 0,
+      "reachedApp": 171,
+      "p50ms": 55,
+      "p95ms": 79,
+      "maxMs": 106
+    },
+    "crawler": {
+      "clients": 3,
+      "sent": 138,
+      "status": {
+        "200": 138
+      },
+      "servedFromCache": 136,
+      "reachedApp": 7,
+      "p50ms": 0,
+      "p95ms": 2,
+      "maxMs": 502
+    },
+    "fake": {
+      "clients": 12,
+      "sent": 600,
+      "status": {
+        "403": 600
+      },
+      "servedFromCache": 0,
+      "reachedApp": 0,
+      "p50ms": null,
+      "p95ms": null,
+      "maxMs": null
+    },
+    "scanner": {
+      "clients": 25,
+      "sent": 1000,
+      "status": {
+        "closed": 1000
+      },
+      "servedFromCache": 0,
+      "reachedApp": 0,
+      "p50ms": null,
+      "p95ms": null,
+      "maxMs": null
+    },
+    "swarm": {
+      "clients": 80,
+      "sent": 7987,
+      "status": {
+        "200": 2421,
+        "429": 2240,
+        "503": 3326
+      },
+      "servedFromCache": 564,
+      "reachedApp": 1877,
+      "p50ms": 54,
+      "p95ms": 82,
+      "maxMs": 501
+    }
+  }
+}

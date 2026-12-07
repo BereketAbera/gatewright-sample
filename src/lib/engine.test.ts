@@ -1,0 +1,130 @@
+import { describe, expect, it } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
+import { decide, inRange, limitReq, rules, steadyRate, verifiedCrawler, type LabRequest } from "./engine";
+
+const root = path.resolve(__dirname, "../..");
+const conf = fs.readFileSync(path.join(root, "lab/nginx/layered.conf"), "utf8");
+type Fixture = { id: string; host: string; path: string; ua: string; ip: string; cookie?: string; got: { status: number; cache: string | null } };
+const fixtures = JSON.parse(fs.readFileSync(path.join(root, "lab/results/fixtures.json"), "utf8")) as {
+  singles: Fixture[]; burst: { sent: number; passed: number; limited: number; otherHostStatus: number };
+};
+const asRequest = (f: Fixture): LabRequest => ({ host: f.host, path: f.path, userAgent: f.ua, ip: f.ip, cookie: f.cookie });
+
+// Written out by hand, so a mistake shared by the engine and the fixtures cannot pass unnoticed.
+const expected: Record<string, number> = {
+  "customer-page": 200, "customer-query": 200, "customer-signed-in": 200,
+  "verified-googlebot": 200, "verified-bingbot": 200,
+  "fake-googlebot": 403, "fake-bingbot": 403,
+  "probe-wp-login": 444, "probe-env": 444, "probe-git": 444, "probe-php-query": 444, "probe-by-googlebot": 444,
+  "unknown-hostname": 404, "php-in-a-word": 200, "probe-name-in-a-title": 200, "vendor-page": 200,
+};
+
+describe("the engine against what Nginx answered", () => {
+  it("covers every recorded request", () => {
+    expect(fixtures.singles.map((f) => f.id).sort()).toEqual(Object.keys(expected).sort());
+  });
+  for (const f of fixtures.singles) {
+    it(`${f.id}: Nginx answered ${expected[f.id]}, and so does the engine`, () => {
+      expect(f.got.status).toBe(expected[f.id]);
+      expect(decide(asRequest(f)).status).toBe(expected[f.id]);
+    });
+  }
+  it("says who skips the page cache, as Nginx's X-Cache header did", () => {
+    for (const f of fixtures.singles.filter((x) => x.got.status === 200)) {
+      const bypassed = f.got.cache === "BYPASS";
+      expect(decide(asRequest(f)).cacheable, f.id).toBe(!bypassed);
+    }
+    expect(fixtures.singles.find((f) => f.id === "customer-signed-in")!.got.cache).toBe("BYPASS");
+  });
+  it("lets 9 of 20 simultaneous requests through, as Nginx did", () => {
+    const passed = limitReq([rules.perClient, rules.perAddress], Array(20).fill(0)).filter(Boolean).length;
+    expect(fixtures.burst.passed).toBe(9);
+    expect(passed).toBe(9);
+    expect(fixtures.burst.otherHostStatus).toBe(200);
+  });
+});
+
+describe("the engine's numbers are the config's numbers", () => {
+  const has = (text: string) => expect(conf.replace(/\s+/g, " "), text).toContain(text);
+  it("rates and bursts", () => {
+    has("zone=perclient:20m rate=2r/s"); has("limit_req zone=perclient burst=8 nodelay");
+    has("zone=peraddr:20m rate=3r/s");   has("limit_req zone=peraddr burst=12 nodelay");
+    has("zone=renders:10m rate=30r/s");  has("limit_req zone=renders burst=30 nodelay");
+    expect(rules.perClient).toEqual({ rate: 2, burst: 8 });
+    expect(rules.perAddress).toEqual({ rate: 3, burst: 12 });
+    expect(rules.renders).toEqual({ rate: 30, burst: 30 });
+  });
+  it("cache time, crawler ranges and probe patterns", () => {
+    has("proxy_cache_valid 200 15s"); expect(rules.cacheSeconds).toBe(15);
+    for (const r of rules.crawlerRanges) has(r.cidr);
+    expect(rules.crawlerRanges.map((r) => r.cidr)).toEqual(["66.249.64.0/19", "157.55.39.0/24"]);
+    has("~*\\.(php|asp|aspx|jsp|cgi)(\\?|$)");
+    has("~*/(\\.env|\\.git|wp-login|wp-admin|wp-content|wp-includes|xmlrpc|phpmyadmin|cgi-bin)(/|\\.|\\?|$)");
+    has("~*(googlebot|bingbot)");
+  });
+  it("every step quotes a directive that is in the config", () => {
+    const flat = conf.replace(/\s+/g, " ");
+    const quoted = decide({ host: "www.olive-ember.example", path: "/menu", userAgent: "x", ip: "203.0.113.9" }).steps.map((s) => s.config);
+    for (const q of quoted) for (const part of q.split(";").map((p) => p.trim()).filter((p) => p && !p.includes("..."))) {
+      expect(flat, part).toContain(part.replace(/\s+/g, " "));
+    }
+  });
+});
+
+describe("edges", () => {
+  const visitor = { host: "www.olive-ember.example", userAgent: "Mozilla/5.0", ip: "203.0.113.9" };
+  it("address ranges", () => {
+    expect(inRange("66.249.64.0", "66.249.64.0/19")).toBe(true);
+    expect(inRange("66.249.95.255", "66.249.64.0/19")).toBe(true);
+    expect(inRange("66.249.96.0", "66.249.64.0/19")).toBe(false);
+    expect(inRange("157.55.40.1", "157.55.39.0/24")).toBe(false);
+    expect(inRange("not-an-address", "66.249.64.0/19")).toBe(false);
+    expect(inRange("66.249.64.999", "66.249.64.0/19")).toBe(false);
+    expect(verifiedCrawler("192.0.2.1")).toBeNull();
+  });
+  it("a crawler's address without a crawler's name is an ordinary visitor by class; the limit follows the address", () => {
+    const d = decide({ ...visitor, ip: "66.249.66.1", path: "/menu" });
+    expect(d.trafficClass).toBe("customer");
+    expect(d.rateLimited).toBe(false); // the address decides the limit, as in the config's $client_key
+  });
+  it("probe patterns do not catch ordinary pages", () => {
+    for (const p of ["/menu/phpless-pasta", "/vendors", "/vendor/acme", "/about?next=/menu", "/blog/git-basics", "/blog/wp-login-tips", "/environment", "/shop/wp-admin-themed-mug"]) {
+      expect(decide({ ...visitor, path: p }).status, p).toBe(200);
+    }
+    for (const p of ["/INDEX.PHP", "/a/b/.env.production", "/x.jsp?y=1", "/vendor/phpunit/eval-stdin.php", "/wp-content/plugins/x.js", "/wp-login", "/wp-admin/", "/.git/config", "/xmlrpc?x=1"]) {
+      expect(decide({ ...visitor, path: p }).status, p).toBe(444);
+    }
+  });
+  it("a probe is closed even from a verified crawler, and before the hostname is looked at", () => {
+    expect(decide({ host: "nobody.example", path: "/.env", userAgent: "Googlebot", ip: "66.249.66.1" }).decidedBy).toBe("probe");
+  });
+  it("hostnames are matched without regard to case, and unknown ones never reach the app", () => {
+    expect(decide({ ...visitor, host: "WWW.Olive-Ember.example", path: "/" }).status).toBe(200);
+    const d = decide({ ...visitor, host: "olive-ember.example", path: "/" });
+    expect(d.status).toBe(404);
+    expect(d.steps.find((s) => s.id === "app")!.result).toBe("not-reached");
+  });
+  it("signed-in visitors skip the cache and the anonymous budget, not the per-address limits", () => {
+    const d = decide({ ...visitor, path: "/account", cookie: "theme=dark; session=abc" });
+    expect([d.cacheable, d.budgeted, d.rateLimited]).toEqual([false, false, true]);
+  });
+  it("exactly one step decides, and nothing after it is reached", () => {
+    for (const path of ["/menu", "/.env", "/_next/static/chunk.js"]) {
+      const steps = decide({ ...visitor, path }).steps;
+      const at = steps.findIndex((s) => s.result === "decided");
+      expect(steps.filter((s) => s.result === "decided")).toHaveLength(1);
+      expect(steps.slice(0, at).every((s) => s.result === "passed")).toBe(true);
+      expect(steps.slice(at + 1).every((s) => s.result === "not-reached")).toBe(true);
+    }
+  });
+  it("a steady reader is never limited; a scraper is held to the rate", () => {
+    expect(steadyRate(1, 30)).toEqual({ sent: 30, passed: 30, limited: 0 });
+    expect(steadyRate(2, 30)).toEqual({ sent: 60, passed: 60, limited: 0 });
+    const fast = steadyRate(10, 30);
+    expect(fast.sent).toBe(300);
+    expect(fast.passed).toBeGreaterThanOrEqual(2 * 30);
+    expect(fast.passed).toBeLessThanOrEqual(2 * 30 + 8 + 1);
+    expect(steadyRate(0, 30)).toEqual({ sent: 0, passed: 0, limited: 0 });
+  });
+});

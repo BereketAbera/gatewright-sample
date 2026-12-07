@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+  <rect width="1200" height="630" fill="#f7f5ef"/>
+  <g transform="translate(80 76)"><rect width="64" height="64" rx="14" fill="#1f5c4a"/><path d="M17 49 V31 a15 15 0 0 1 30 0 V49" fill="none" stroke="#fffdf8" stroke-width="5.5" stroke-linecap="round"/><circle cx="32" cy="44" r="4.5" fill="#f0c063"/></g>
+  <text x="164" y="120" font-size="34" font-weight="700" fill="#1b2320">Gatewright</text>
+  <text x="80" y="238" font-size="58" font-weight="700" fill="#1b2320" letter-spacing="-1.5">Bots stopped on the first bad</text>
+  <text x="80" y="306" font-size="58" font-weight="700" fill="#1b2320" letter-spacing="-1.5">request. Customers and</text>
+  <text x="80" y="374" font-size="58" font-weight="700" fill="#1b2320" letter-spacing="-1.5">crawlers untouched.</text>
+  <text x="80" y="432" font-size="26" fill="#5c6862">A tested Nginx setup for a white-label Next.js platform. Sample, fictional data.</text>
+  <g fill="none" stroke-linecap="round" transform="translate(80 492)">
+    <path d="M0 10 H1040" stroke="#2a5bd7" stroke-width="8"/>
+    <path d="M0 44 H700" stroke="#1c7a4b" stroke-width="8"/>
+    <path d="M0 78 H520" stroke="#a8690f" stroke-width="8"/>
+    <path d="M0 112 H520" stroke="#b3261e" stroke-width="8"/>
+    <g stroke="#b3261e" stroke-width="6"><path d="M536 100 l22 22 M558 100 l-22 22"/></g>
+    <g stroke="#a8690f" stroke-width="6"><path d="M536 66 l22 22 M558 66 l-22 22"/></g>
+    <circle cx="1040" cy="10" r="12" fill="#2a5bd7" stroke="none"/>
+  </g>
+</svg>

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="452" viewBox="0 0 1040 452" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+  <rect width="1040" height="452" rx="14" fill="#fffdf8"/>
+  <!-- gates -->
+  <g>
+    <rect x="392" y="56" width="112" height="344" rx="12" fill="#f1ede3" stroke="#e3ddd0"/>
+    <rect x="612" y="56" width="112" height="344" rx="12" fill="#e3efe9" stroke="#bcd5ca"/>
+    <rect x="832" y="56" width="112" height="344" rx="12" fill="#f1ede3" stroke="#e3ddd0"/>
+    <text x="448" y="36" text-anchor="middle" font-size="15" font-weight="700" fill="#1b2320">Edge</text>
+    <text x="668" y="36" text-anchor="middle" font-size="15" font-weight="700" fill="#1b2320">Nginx</text>
+    <text x="888" y="36" text-anchor="middle" font-size="15" font-weight="700" fill="#1b2320">Next.js app</text>
+    <text x="448" y="424" text-anchor="middle" font-size="12" fill="#5c6862">one rate rule,</text>
+    <text x="448" y="440" text-anchor="middle" font-size="12" fill="#5c6862">every hostname</text>
+    <text x="668" y="424" text-anchor="middle" font-size="12" fill="#5c6862">probes closed at once,</text>
+    <text x="668" y="440" text-anchor="middle" font-size="12" fill="#5c6862">limits, cache, render budget</text>
+    <text x="888" y="424" text-anchor="middle" font-size="12" fill="#5c6862">only real</text>
+    <text x="888" y="440" text-anchor="middle" font-size="12" fill="#5c6862">work arrives</text>
+  </g>
+  <!-- labels -->
+  <g font-size="14" fill="#1b2320">
+    <text x="24" y="101" font-weight="700">Customers</text>
+    <text x="24" y="118" font-size="12" fill="#5c6862">people using a site</text>
+    <text x="24" y="169" font-weight="700">Search crawlers</text>
+    <text x="24" y="186" font-size="12" fill="#5c6862">address checked</text>
+    <text x="24" y="237" font-weight="700">Fake crawlers</text>
+    <text x="24" y="254" font-size="12" fill="#5c6862">say Googlebot, are not</text>
+    <text x="24" y="305" font-weight="700">Scanners</text>
+    <text x="24" y="322" font-size="12" fill="#5c6862">/wp-login, /.env, .php</text>
+    <text x="24" y="373" font-weight="700">Scraper swarm</text>
+    <text x="24" y="390" font-size="12" fill="#5c6862">many addresses, fast</text>
+  </g>
+  <!-- streams -->
+  <g fill="none" stroke-linecap="round">
+    <path d="M196 100 H876" stroke="#2a5bd7" stroke-width="5"/>
+    <path d="M196 168 H656" stroke="#1c7a4b" stroke-width="5"/>
+    <path d="M680 168 H876" stroke="#1c7a4b" stroke-width="2" stroke-dasharray="2 8"/>
+    <path d="M196 236 H650" stroke="#a8690f" stroke-width="5"/>
+    <path d="M196 304 H650" stroke="#b3261e" stroke-width="5"/>
+    <path d="M196 372 H436" stroke="#b3261e" stroke-width="12"/>
+    <path d="M460 372 H650" stroke="#b3261e" stroke-width="5"/>
+    <path d="M686 372 H876" stroke="#b3261e" stroke-width="2" stroke-dasharray="2 10"/>
+  </g>
+  <!-- ends -->
+  <g>
+    <circle cx="888" cy="100" r="9" fill="#2a5bd7"/>
+    <circle cx="888" cy="168" r="5" fill="#1c7a4b"/>
+    <rect x="644" y="154" width="48" height="28" rx="14" fill="#1c7a4b"/>
+    <text x="668" y="173" text-anchor="middle" font-size="12" font-weight="700" fill="#fffdf8">cache</text>
+    <g stroke="#a8690f" stroke-width="4" stroke-linecap="round"><path d="M660 228 l16 16 M676 228 l-16 16"/></g>
+    <g stroke="#b3261e" stroke-width="4" stroke-linecap="round"><path d="M660 296 l16 16 M676 296 l-16 16"/></g>
+    <rect x="424" y="358" width="48" height="28" rx="14" fill="#fffdf8" stroke="#b3261e" stroke-width="2"/>
+    <text x="448" y="377" text-anchor="middle" font-size="12" font-weight="700" fill="#b3261e">limit</text>
+    <rect x="644" y="358" width="48" height="28" rx="14" fill="#b3261e"/>
+    <text x="668" y="377" text-anchor="middle" font-size="12" font-weight="700" fill="#fffdf8">429</text>
+    <circle cx="888" cy="372" r="4" fill="#b3261e"/>
+  </g>
+  <!-- end notes -->
+  <g font-size="12" fill="#5c6862">
+    <text x="960" y="104">served</text>
+    <text x="960" y="172">refresh only</text>
+    <text x="736" y="240">refused: 403</text>
+    <text x="736" y="308">closed at once</text>
+    <text x="960" y="376">capped</text>
+  </g>
+</svg>

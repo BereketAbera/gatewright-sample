@@ -1,0 +1,187 @@
+{
+  "singles": [
+    {
+      "id": "customer-page",
+      "host": "www.olive-ember.example",
+      "path": "/menu",
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+      "ip": "203.0.113.201",
+      "got": {
+        "status": 200,
+        "cache": "HIT"
+      }
+    },
+    {
+      "id": "customer-query",
+      "host": "shop.harbour-cycle.example",
+      "path": "/offers?utm=mail",
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+      "ip": "203.0.113.202",
+      "got": {
+        "status": 200,
+        "cache": "STALE"
+      }
+    },
+    {
+      "id": "customer-signed-in",
+      "host": "fernhill-yoga.example",
+      "path": "/booking",
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+      "ip": "203.0.113.203",
+      "cookie": "session=abc123",
+      "got": {
+        "status": 200,
+        "cache": "BYPASS"
+      }
+    },
+    {
+      "id": "verified-googlebot",
+      "host": "www.olive-ember.example",
+      "path": "/about",
+      "ua": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+      "ip": "66.249.66.77",
+      "got": {
+        "status": 200,
+        "cache": "STALE"
+      }
+    },
+    {
+      "id": "verified-bingbot",
+      "host": "fernhill-yoga.example",
+      "path": "/",
+      "ua": "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)",
+      "ip": "157.55.39.12",
+      "got": {
+        "status": 200,
+        "cache": "STALE"
+      }
+    },
+    {
+      "id": "fake-googlebot",
+      "host": "www.olive-ember.example",
+      "path": "/about",
+      "ua": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+      "ip": "192.0.2.201",
+      "got": {
+        "status": 403,
+        "cache": null
+      }
+    },
+    {
+      "id": "fake-bingbot",
+      "host": "shop.harbour-cycle.example",
+      "path": "/",
+      "ua": "Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)",
+      "ip": "192.0.2.202",
+      "got": {
+        "status": 403,
+        "cache": null
+      }
+    },
+    {
+      "id": "probe-wp-login",
+      "host": "www.olive-ember.example",
+      "path": "/wp-login.php",
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+      "ip": "198.51.100.201",
+      "got": {
+        "status": 444,
+        "cache": null
+      }
+    },
+    {
+      "id": "probe-env",
+      "host": "fernhill-yoga.example",
+      "path": "/.env",
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+      "ip": "198.51.100.202",
+      "got": {
+        "status": 444,
+        "cache": null
+      }
+    },
+    {
+      "id": "probe-git",
+      "host": "shop.harbour-cycle.example",
+      "path": "/.git/config",
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+      "ip": "198.51.100.203",
+      "got": {
+        "status": 444,
+        "cache": null
+      }
+    },
+    {
+      "id": "probe-php-query",
+      "host": "www.olive-ember.example",
+      "path": "/index.php?s=/Index",
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+      "ip": "198.51.100.204",
+      "got": {
+        "status": 444,
+        "cache": null
+      }
+    },
+    {
+      "id": "probe-by-googlebot",
+      "host": "www.olive-ember.example",
+      "path": "/xmlrpc.php",
+      "ua": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+      "ip": "66.249.66.78",
+      "got": {
+        "status": 444,
+        "cache": null
+      }
+    },
+    {
+      "id": "unknown-hostname",
+      "host": "not-a-customer.example",
+      "path": "/",
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+      "ip": "203.0.113.204",
+      "got": {
+        "status": 404,
+        "cache": null
+      }
+    },
+    {
+      "id": "php-in-a-word",
+      "host": "www.olive-ember.example",
+      "path": "/menu/phpless-pasta",
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+      "ip": "203.0.113.205",
+      "got": {
+        "status": 200,
+        "cache": "MISS"
+      }
+    },
+    {
+      "id": "probe-name-in-a-title",
+      "host": "www.olive-ember.example",
+      "path": "/blog/wp-login-tips",
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+      "ip": "203.0.113.206",
+      "got": {
+        "status": 200,
+        "cache": "MISS"
+      }
+    },
+    {
+      "id": "vendor-page",
+      "host": "shop.harbour-cycle.example",
+      "path": "/vendor/acme",
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+      "ip": "203.0.113.207",
+      "got": {
+        "status": 200,
+        "cache": "MISS"
+      }
+    }
+  ],
+  "burst": {
+    "sent": 20,
+    "passed": 9,
+    "limited": 11,
+    "otherHostStatus": 200
+  }
+}
