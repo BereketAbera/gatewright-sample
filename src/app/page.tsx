@@ -3,13 +3,13 @@ import Link from "next/link";
 import { baseline, layered, ms, pct, reached, servedShare } from "@/lib/results";
 
 const people = ["customer", "member"];
-const unwanted = ["scanner", "fake"];
+const unwanted = ["scanner", "fake", "flood"];
 
 const tried = [
   { what: "Nginx rate limiting for known bots", gap: "A list of names catches only the bots that give their name. Scrapers send a browser's user agent.", change: "Limit by behavior: per address on each site, and per address across all sites. No list to keep up.", where: "Tested" },
   { what: "Denying requests ending in .php", gap: "Right idea, too narrow. Probes also ask for /.env, /.git/, /wp-login and /vendor/. And each denial still costs a reply.", change: "One pattern for paths no customer site has. The connection is closed on the first request, with no reply.", where: "Tested" },
   { what: "CrowdSec with default services", gap: "The defaults are written for any server. The stock probing scenario waits for about ten different failing paths from one address before it bans, and the ban reaches Nginx on the next poll.", change: "One custom scenario that bans an address on its first probe, so the ban covers everything it does next.", where: "Written, not run" },
-  { what: "Ban after five 404s in a minute", gap: "A minute is the problem. The first probe already says what the client is.", change: "No window: the probe pattern decides on request one. The 404 rule stays as a backstop.", where: "Tested" },
+  { what: "Ban after five 404s in a minute", gap: "A minute is one problem. The other is that the flood comes from many addresses, so most of them never reach five 404s, and each 404 has already cost the app a page's work.", change: "No window and no counting by address. A file-looking URL the app does not serve gets Nginx's own 404 and never reaches the app; a probe path is closed on request one; a made-up page name is answered from a one-minute cache of the app's 404.", where: "Tested" },
   { what: "A bot challenge in front of the app", gap: "A challenge for everyone costs customers a click and stops crawlers, so search traffic falls.", change: "Nobody is challenged. Search crawlers are verified by address and never limited; fakes using their name are refused.", where: "Tested" },
   { what: "Cloudflare's basic firewall", gap: "It protects only the hostnames that pass through the Cloudflare zone. A customer's own domain pointed at the server goes around it.", change: "Customer domains go through the platform's zone as custom hostnames, so one rule set covers all of them.", where: "Plan" },
 ];
@@ -19,7 +19,7 @@ export default function Overview() {
   const numbers = [
     { label: "Customer requests that got a page", before: pct(before), after: pct(after), note: `of about ${(baseline.classes.customer.sent + (baseline.classes.member?.sent ?? 0)).toLocaleString("en-US")} sent in each run` },
     { label: "Customer wait, 95th percentile", before: ms(baseline.classes.customer.p95ms), after: ms(layered.classes.customer.p95ms), note: "for the requests that were answered" },
-    { label: "Scanner and fake-crawler requests that reached the app", before: reached(baseline, unwanted).toLocaleString("en-US"), after: reached(layered, unwanted).toLocaleString("en-US"), note: `of about ${(baseline.classes.scanner.sent + baseline.classes.fake.sent).toLocaleString("en-US")} sent in each run` },
+    { label: "Scanner, fake-crawler and 404-flood requests that reached the app", before: reached(baseline, unwanted).toLocaleString("en-US"), after: reached(layered, unwanted).toLocaleString("en-US"), note: `of about ${unwanted.reduce((n, c) => n + (baseline.classes[c]?.sent ?? 0), 0).toLocaleString("en-US")} sent in each run. The ones that still arrive are made-up page names with no file ending` },
   ];
   return (
     <div className="space-y-14">
@@ -68,6 +68,11 @@ export default function Overview() {
         <p className="prose">
           Each measure in the brief treats all traffic alike, so each had to be loose enough for customers and was too loose for bots.
           Customers, search crawlers and everything else need opposite treatment. Once a request is sorted, the rule for its kind can be exact.
+        </p>
+        <p className="prose">
+          The flood the brief describes, URLs that do not exist such as <code className="code-inline">/sitemap.rss</code> and{" "}
+          <code className="code-inline">/sftp-config.json</code> from many addresses, takes the scanners&apos; route in this picture: Nginx
+          answers it and the app is not asked. It is its own row in <Link href="/test" className="link">the test</Link>.
         </p>
         <figure className="card overflow-x-auto p-3 sm:p-5" role="group" aria-label="Traffic flow diagram" tabIndex={0}>
           <Image src="/flow.svg" alt="Diagram. Customers pass the edge and Nginx and are served by the app. Verified search crawlers are answered from Nginx's cache, and the app only refreshes pages. Fake crawlers are refused at Nginx with 403. Scanners are refused at Nginx on their first request. A scraper swarm is limited at the edge, answered 429 at Nginx, and only a capped share reaches the app."

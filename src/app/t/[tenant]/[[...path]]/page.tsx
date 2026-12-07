@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { renderCost } from "@/lib/origin";
-import { tenantById } from "@/lib/tenants";
+import { sections, tenantById } from "@/lib/tenants";
 
 // One customer's site on the sample platform. Nginx rewrites the customer's hostname to /t/<tenant>/...
 // The x-lab-class header only labels the traffic replay so the test can count what reached the app.
@@ -12,6 +12,9 @@ export default async function TenantPage({ params }: { params: Promise<{ tenant:
   const h = await headers();
   // The fixed cost per page exists only for the test (lab/run.sh sets LAB=1). Elsewhere the page just renders.
   if (process.env.LAB === "1") await renderCost(h.get("x-lab-class") ?? "visitor");
+  // A page that does not exist costs as much as one that does: the app has done its lookups before
+  // it can say 404. That is what makes a flood of made-up URLs expensive.
+  if (!sections.has(path?.[0] ?? "")) notFound();
   const section = path?.[0] ?? "home";
   return (
     <div style={{ ["--accent" as string]: t.accent }} className="mx-auto max-w-3xl">

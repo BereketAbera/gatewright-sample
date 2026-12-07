@@ -5,7 +5,7 @@
 
 export type LabRequest = { host: string; path: string; userAgent: string; ip: string; cookie?: string };
 export type TrafficClass = "customer" | "crawler" | "automation" | "hostile";
-export type StepId = "probe" | "fake-crawler" | "static" | "hostname" | "limits" | "cache" | "render-budget" | "app";
+export type StepId = "probe" | "unknown-file" | "fake-crawler" | "static" | "hostname" | "limits" | "cache" | "render-budget" | "app";
 export type Step = {
   id: StepId;
   title: string;
@@ -39,6 +39,13 @@ export const rules = {
   // Both are tested against the path alone, never the query string.
   probeExtension: /\.(php|asp|aspx|jsp|cgi)$/i,
   probePath: /\/(\.env|\.git|wp-login|wp-admin|xmlrpc|phpmyadmin|cgi-bin)(\/|\.|$)/i,
+  // URLs that cannot be a page: a dotfile, or a file ending, unless it is under a prefix the app
+  // owns or is one of the files the app serves.
+  appPrefixes: /^\/(_next|api|\.well-known)\//,
+  appFiles: /^\/(robots\.txt|sitemap\.xml|favicon\.ico|icon\.svg|manifest\.webmanifest|og\.png)$/,
+  dotPath: /\/\./,
+  fileEnding: /\.[a-z0-9]{2,5}$/i,
+  notFoundCacheSeconds: 60,
   sessionCookie: /(session|auth|token)[^=;]*=/i,
   perClient: { rate: 2, burst: 8 },   // pages: one address on one customer's site
   perAddress: { rate: 3, burst: 12 }, // pages: one address across every site
@@ -67,6 +74,7 @@ export const verifiedCrawler = (ip: string) => rules.crawlerRanges.find((r) => i
 
 const order: { id: StepId; title: string; config: string }[] = [
   { id: "probe",         title: "Is this a path no customer site has?",        config: "if ($probe_action = close) { return 444; }" },
+  { id: "unknown-file",  title: "Does it look like a file the app does not have?", config: "if ($unknown_file) { return 404; }" },
   { id: "fake-crawler",  title: "Does it claim to be a search crawler?",       config: "if ($fake_crawler) { return 403; }" },
   { id: "static",        title: "Is it a build asset?",                        config: "location /_next/static/ { ... }" },
   { id: "hostname",      title: "Is the hostname one of our customers?",       config: 'if ($tenant = "") { return 404; }' },
@@ -92,6 +100,7 @@ export function decide(req: LabRequest): Decision {
   let summary = "";
 
   const probe = rules.probeExtension.test(uri) || rules.probePath.test(uri);
+  const unknownFile = !rules.appPrefixes.test(uri) && !rules.appFiles.test(uri) && (rules.dotPath.test(uri) || rules.fileEnding.test(uri));
   if (probe && crawler) {
     status = 404; decidedBy = "probe";
     details.probe = `Yes, but ${req.ip} is a verified ${crawler.name} address, most likely following an old link. It gets a plain 404, so the search engine drops the address and the crawl is not cut off.`;
@@ -102,7 +111,13 @@ export function decide(req: LabRequest): Decision {
     summary = "Closed without a reply. One request to a path like this is enough to know what it is.";
   } else {
     details.probe = "No.";
-    if (claims && !crawler) {
+    details["unknown-file"] = unknownFile
+      ? "Yes. Pages on this platform have no file ending, and this is not one of the files the app serves. Nginx answers 404 itself and the app is never asked. No ban: an old link to an image lands here too."
+      : "No.";
+    if (unknownFile) {
+      status = 404; decidedBy = "unknown-file";
+      summary = "Not found, answered by Nginx. The app is never asked, so a flood of made-up file names costs it nothing.";
+    } else if (claims && !crawler) {
       status = 403; decidedBy = "fake-crawler"; trafficClass = "automation";
       details["fake-crawler"] = `Yes, by its user agent, but ${req.ip} is not in a published crawler range. Refused.`;
       summary = "Refused. It uses a search crawler's name from an address that crawler does not use.";
@@ -129,7 +144,7 @@ export function decide(req: LabRequest): Decision {
             ? "Skipped. A request with a session cookie never gets a cached page and never fills the cache."
             : isApi
               ? "Skipped. API routes have a location of their own with no cache."
-              : `Looked up by hostname, path and the parameters pages read (page and q); others such as ?ref= or ?utm_source= are ignored. A copy up to ${rules.cacheSeconds} seconds old is served without asking the app.`;
+              : `Looked up by hostname, path and the parameters pages read (page and q); others such as ?ref= or ?utm_source= are ignored. A copy up to ${rules.cacheSeconds} seconds old is served without asking the app. If the app answers 404, that answer is kept for a minute, so a made-up page name costs one render and not one per request.`;
           const whole = `The whole app is never asked for more than ${rules.everyone.rate} renders a second.`;
           details["render-budget"] = crawler
             ? `Not counted against a site's budget. ${whole}`
@@ -149,7 +164,7 @@ export function decide(req: LabRequest): Decision {
 
   const decidedAt = order.findIndex((o) => o.id === decidedBy);
   const steps: Step[] = order
-    .filter((o) => !(o.id === "static" && !isStatic && decidedAt < 2)) // keep the list short when refused early
+    .filter((o) => !(o.id === "static" && !isStatic && decidedAt < 3)) // keep the list short when refused early
     .map((o) => {
       const i = order.findIndex((x) => x.id === o.id);
       const result: Step["result"] = i < decidedAt ? "passed" : i === decidedAt ? "decided" : "not-reached";

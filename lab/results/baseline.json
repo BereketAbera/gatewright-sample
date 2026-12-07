@@ -3,98 +3,112 @@
   "seconds": 20,
   "leadInSeconds": 3,
   "app": {
-    "rendered": 6806,
+    "rendered": 6779,
     "byClass": {
-      "customer": 684,
-      "member": 123,
-      "crawler": 101,
-      "swarm": 5332,
-      "fake": 399,
-      "scanner": 167
+      "customer": 669,
+      "member": 121,
+      "crawler": 95,
+      "swarm": 5170,
+      "flood": 183,
+      "scanner": 154,
+      "fake": 387
     },
-    "longestQueue": 2175,
-    "answeredAgainAfterMs": 28
+    "longestQueue": 2474,
+    "answeredAgainAfterMs": 27
   },
   "classes": {
     "customer": {
       "clients": 60,
-      "sent": 963,
+      "sent": 968,
       "status": {
-        "200": 489,
-        "timeout": 474
+        "200": 471,
+        "timeout": 497
       },
       "servedFromCache": 0,
-      "reachedApp": 684,
-      "p50ms": 1683,
-      "p95ms": 4708,
-      "maxMs": 4969
+      "reachedApp": 669,
+      "p50ms": 1627,
+      "p95ms": 4704,
+      "maxMs": 4994
     },
     "member": {
       "clients": 15,
-      "sent": 173,
+      "sent": 169,
       "status": {
-        "200": 89,
-        "timeout": 84
+        "200": 80,
+        "timeout": 89
       },
       "servedFromCache": 0,
-      "reachedApp": 123,
-      "p50ms": 1726,
-      "p95ms": 4655,
-      "maxMs": 4941
+      "reachedApp": 121,
+      "p50ms": 1535,
+      "p95ms": 4576,
+      "maxMs": 4985
     },
     "crawler": {
       "clients": 3,
       "sent": 138,
       "status": {
-        "200": 72,
-        "timeout": 66
+        "200": 66,
+        "timeout": 72
       },
       "servedFromCache": 0,
-      "reachedApp": 101,
-      "p50ms": 1781,
-      "p95ms": 4702,
-      "maxMs": 4983
+      "reachedApp": 95,
+      "p50ms": 1673,
+      "p95ms": 4642,
+      "maxMs": 4942
     },
     "fake": {
       "clients": 12,
       "sent": 600,
       "status": {
-        "200": 265,
-        "timeout": 335
+        "200": 240,
+        "timeout": 360
       },
       "servedFromCache": 0,
-      "reachedApp": 399,
-      "p50ms": 2548,
-      "p95ms": 4752,
-      "maxMs": 4998
+      "reachedApp": 387,
+      "p50ms": 2550,
+      "p95ms": 4765,
+      "maxMs": 4942
     },
     "scanner": {
       "clients": 25,
       "sent": 999,
       "status": {
-        "200": 109,
-        "308": 89,
-        "403": 417,
-        "timeout": 384
+        "308": 86,
+        "403": 423,
+        "404": 97,
+        "timeout": 393
       },
       "servedFromCache": 0,
-      "reachedApp": 167,
-      "p50ms": 2344,
-      "p95ms": 4558,
-      "maxMs": 4894
+      "reachedApp": 154,
+      "p50ms": null,
+      "p95ms": null,
+      "maxMs": null
+    },
+    "flood": {
+      "clients": 28,
+      "sent": 280,
+      "status": {
+        "404": 112,
+        "timeout": 168
+      },
+      "servedFromCache": 0,
+      "reachedApp": 183,
+      "p50ms": null,
+      "p95ms": null,
+      "maxMs": null
     },
     "swarm": {
       "clients": 80,
-      "sent": 7984,
+      "sent": 7989,
       "status": {
-        "200": 3509,
-        "timeout": 4475
+        "200": 3223,
+        "timeout": 4766
       },
       "servedFromCache": 0,
-      "reachedApp": 5332,
-      "p50ms": 2542,
-      "p95ms": 4734,
-      "maxMs": 5001
+      "reachedApp": 5170,
+      "p50ms": 2511,
+      "p95ms": 4770,
+      "maxMs": 4995
     }
   }
 }

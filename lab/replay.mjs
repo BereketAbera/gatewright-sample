@@ -11,7 +11,7 @@ const DURATION = Number(secs) * 1000;
 const LEAD_IN = 3000;
 const APP = "http://127.0.0.1:3900";
 // One connection pool per traffic class, so a class that is kept waiting cannot hold up the others.
-const pool = { customer: 400, member: 100, crawler: 60, fake: 300, scanner: 300, swarm: 2400 };
+const pool = { customer: 400, member: 100, crawler: 60, fake: 300, scanner: 300, flood: 300, swarm: 2400 };
 const agents = Object.fromEntries(Object.entries(pool).map(([k, n]) => [k, new http.Agent({ keepAlive: true, maxSockets: n })]));
 
 const hosts = ["www.olive-ember.example", "shop.harbour-cycle.example", "fernhill-yoga.example"];
@@ -19,6 +19,10 @@ const pages = ["/", "/menu", "/about", "/contact", "/offers", "/booking"];
 const BROWSER = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
 const GOOGLEBOT = "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)";
 const probes = ["/wp-login.php", "/.env", "/xmlrpc.php", "/vendor/phpunit/phpunit/src/Util/PHP/eval-stdin.php", "/.git/config", "/wp-admin/setup-config.php", "/index.php?s=/Index/think", "/phpmyadmin/"];
+// The flood from the brief: URLs that do not exist, asked for with a browser's user agent from a
+// new address almost every time. The first three names are the brief's own.
+const junk = ["/sitemap.rss", "/sftp-config.json", "/sitemap_agentic_discovery.xml", "/config.json", "/backup.zip", "/db.sql", "/.DS_Store", "/docker-compose.yml", "/credentials.json", "/settings.yaml", "/dump.tar.gz", "/id_rsa.pub", "/server-status.html", "/feed.atom", "/.aws/credentials", "/app.config.js"];
+const madeUp = () => `/${Math.random().toString(36).slice(2, 10)}`;
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const rnd = (n) => Math.floor(Math.random() * n);
 
@@ -30,6 +34,9 @@ const classes = {
   crawler:   { clients: 3,   perClient: 2,   ua: GOOGLEBOT, ip: (i) => `66.249.66.${1 + i}`,          path: () => pick(pages) },
   fake:      { bot: true, clients: 12,  perClient: 2.5, ua: GOOGLEBOT, ip: (i) => `192.0.2.${10 + i}`,           path: () => `/catalog/item-${rnd(3000)}` },
   scanner:   { bot: true, clients: 25,  perClient: 2,   ua: "Mozilla/5.0 zgrab/0.x", ip: (i) => `198.51.100.${1 + i}`, path: () => pick(probes) },
+  // 28 senders at one request every two seconds: 14 a second, 840 a minute. About 7 in 10 ask for a
+  // file-looking name, the rest for a made-up page name. `rotate` gives every request its own address.
+  flood:     { bot: true, rotate: true, clients: 28, perClient: 0.5, ua: BROWSER, ip: () => `100.72.${rnd(250)}.${1 + rnd(250)}`, path: () => (Math.random() < 0.7 ? pick(junk) : madeUp()) },
   swarm:     { bot: true, clients: 80,  perClient: 5,   ua: BROWSER,   ip: (i) => `100.64.${Math.floor(i / 250)}.${1 + (i % 250)}`, path: () => `/catalog/item-${rnd(3000)}?ref=${rnd(1e6)}` },
 };
 
@@ -65,10 +72,11 @@ const pending = [];
 const timers = [];
 for (const [cls, c] of Object.entries(classes)) {
   for (let i = 0; i < c.clients; i++) {
-    const ip = c.ip(i);
+    const fixed = c.ip(i);
+    const ipNow = () => (c.rotate ? c.ip(i) : fixed);
     const cookie = c.cookie?.(i);
     const every = 1000 / c.perClient;
-    const tick = () => { if (Date.now() - started < LEAD_IN + DURATION) pending.push(send(cls, ip, c.ua, c.path(), cookie)); };
+    const tick = () => { if (Date.now() - started < LEAD_IN + DURATION) pending.push(send(cls, ipNow(), c.ua, c.path(), cookie)); };
     setTimeout(() => { tick(); timers.push(setInterval(tick, every)); }, (c.bot ? LEAD_IN : 0) + Math.random() * every);
   }
 }

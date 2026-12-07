@@ -212,6 +212,50 @@
       }
     },
     {
+      "id": "flood-sitemap-rss",
+      "host": "www.olive-ember.example",
+      "path": "/sitemap.rss",
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+      "ip": "203.0.113.213",
+      "got": {
+        "status": 404,
+        "cache": null
+      }
+    },
+    {
+      "id": "flood-sftp-config",
+      "host": "fernhill-yoga.example",
+      "path": "/sftp-config.json",
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+      "ip": "203.0.113.214",
+      "got": {
+        "status": 404,
+        "cache": null
+      }
+    },
+    {
+      "id": "flood-agentic-sitemap",
+      "host": "shop.harbour-cycle.example",
+      "path": "/sitemap_agentic_discovery.xml",
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+      "ip": "203.0.113.215",
+      "got": {
+        "status": 404,
+        "cache": null
+      }
+    },
+    {
+      "id": "robots-file",
+      "host": "www.olive-ember.example",
+      "path": "/robots.txt",
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+      "ip": "203.0.113.216",
+      "got": {
+        "status": 200,
+        "cache": "MISS"
+      }
+    },
+    {
       "id": "api-route",
       "host": "www.olive-ember.example",
       "path": "/api/contact",
@@ -229,8 +273,8 @@
       "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
       "ip": "203.0.113.211",
       "got": {
-        "status": 200,
-        "cache": "MISS"
+        "status": 404,
+        "cache": null
       }
     }
   ],
@@ -239,6 +283,11 @@
     "again": "HIT",
     "pageTwo": "MISS",
     "tracking": "HIT"
+  },
+  "madeUpPage": {
+    "status": 404,
+    "first": "MISS",
+    "again": "HIT"
   },
   "burst": {
     "sent": 20,

@@ -12,6 +12,7 @@ const presets: Preset[] = [
   { id: "googlebot", label: "Googlebot, from Google",           perSecond: 4,   req: { host: "shop.harbour-cycle.example", path: "/offers", userAgent: GOOGLEBOT, ip: "66.249.66.12", cookie: "" } },
   { id: "fake",      label: "“Googlebot”, from elsewhere", perSecond: 3, req: { host: "shop.harbour-cycle.example", path: "/catalog/item-88", userAgent: GOOGLEBOT, ip: "192.0.2.44", cookie: "" } },
   { id: "probe",     label: "A scanner looking for WordPress",  perSecond: 2,   req: { host: "www.olive-ember.example", path: "/wp-login.php", userAgent: "Mozilla/5.0 zgrab/0.x", ip: "198.51.100.7", cookie: "" } },
+  { id: "flood",     label: "The 404 flood: /sftp-config.json", perSecond: 0.5, req: { host: "fernhill-yoga.example", path: "/sftp-config.json", userAgent: BROWSER, ip: "100.72.14.201", cookie: "" } },
   { id: "scraper",   label: "One address of a scraper swarm",   perSecond: 5,   req: { host: "www.olive-ember.example", path: "/catalog/item-2217?ref=83121", userAgent: BROWSER, ip: "100.64.0.31", cookie: "" } },
   { id: "unknown",   label: "A hostname that is not a customer", perSecond: 1,  req: { host: "old-campaign.example", path: "/", userAgent: BROWSER, ip: "203.0.113.90", cookie: "" } },
 ];

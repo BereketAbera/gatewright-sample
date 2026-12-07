@@ -10,7 +10,7 @@ The scenario: a white-label platform serves many customer sites, each on its own
 |---|---|
 | `lab/nginx/baseline.conf` | The Nginx-side measures already in place, as closely as Nginx alone can show them. |
 | `lab/nginx/layered.conf` | The proposed config: sort traffic first (verified crawlers, fake crawlers, probes), then per-address limits, a short page cache, and a render budget per customer site. |
-| `lab/replay.mjs` | Sends one mixed burst (customers, signed-in customers, a verified crawler, fake crawlers, scanners, a scraper swarm) and records what happened to each. |
+| `lab/replay.mjs` | Sends one mixed burst (customers, signed-in customers, a verified crawler, fake crawlers, scanners, a flood of URLs that do not exist, a scraper swarm) and records what happened to each. |
 | `lab/fixtures.mjs` | Sends 14 single requests and one burst to the layered config and records Nginx's answers. |
 | `lab/results/` | The recorded results the site shows. Nothing on the site is typed in by hand. |
 | `lab/crowdsec/probe-ban.yaml` | A CrowdSec scenario that bans on the first probe. Written, not run. |

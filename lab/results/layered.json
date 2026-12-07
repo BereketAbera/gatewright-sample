@@ -3,40 +3,41 @@
   "seconds": 20,
   "leadInSeconds": 3,
   "app": {
-    "rendered": 2083,
+    "rendered": 2084,
     "byClass": {
-      "customer": 29,
-      "member": 170,
-      "crawler": 7,
-      "swarm": 1877
+      "member": 173,
+      "customer": 30,
+      "crawler": 6,
+      "swarm": 1813,
+      "flood": 62
     },
-    "longestQueue": 26,
-    "answeredAgainAfterMs": 8
+    "longestQueue": 27,
+    "answeredAgainAfterMs": 11
   },
   "classes": {
     "customer": {
       "clients": 60,
-      "sent": 967,
+      "sent": 965,
       "status": {
-        "200": 967
+        "200": 965
       },
-      "servedFromCache": 951,
-      "reachedApp": 29,
+      "servedFromCache": 949,
+      "reachedApp": 30,
       "p50ms": 0,
       "p95ms": 1,
       "maxMs": 502
     },
     "member": {
       "clients": 15,
-      "sent": 170,
+      "sent": 173,
       "status": {
-        "200": 170
+        "200": 173
       },
       "servedFromCache": 0,
-      "reachedApp": 170,
+      "reachedApp": 173,
       "p50ms": 54,
-      "p95ms": 67,
-      "maxMs": 130
+      "p95ms": 65,
+      "maxMs": 98
     },
     "crawler": {
       "clients": 3,
@@ -45,16 +46,16 @@
         "200": 138
       },
       "servedFromCache": 136,
-      "reachedApp": 7,
+      "reachedApp": 6,
       "p50ms": 0,
-      "p95ms": 2,
-      "maxMs": 501
+      "p95ms": 1,
+      "maxMs": 500
     },
     "fake": {
       "clients": 12,
-      "sent": 600,
+      "sent": 599,
       "status": {
-        "403": 600
+        "403": 599
       },
       "servedFromCache": 0,
       "reachedApp": 0,
@@ -74,19 +75,32 @@
       "p95ms": null,
       "maxMs": null
     },
+    "flood": {
+      "clients": 28,
+      "sent": 280,
+      "status": {
+        "404": 236,
+        "503": 44
+      },
+      "servedFromCache": 0,
+      "reachedApp": 62,
+      "p50ms": null,
+      "p95ms": null,
+      "maxMs": null
+    },
     "swarm": {
       "clients": 80,
-      "sent": 7978,
+      "sent": 7980,
       "status": {
-        "200": 2438,
+        "200": 2346,
         "429": 2240,
-        "503": 3300
+        "503": 3394
       },
-      "servedFromCache": 574,
-      "reachedApp": 1877,
+      "servedFromCache": 542,
+      "reachedApp": 1813,
       "p50ms": 54,
-      "p95ms": 70,
-      "maxMs": 501
+      "p95ms": 71,
+      "maxMs": 557
     }
   }
 }

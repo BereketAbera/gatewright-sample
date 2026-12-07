@@ -30,6 +30,10 @@ const requests = [
   { id: "customer-auth-cookie", host: "fernhill-yoga.example",      path: "/account",              ua: BROWSER,   ip: "203.0.113.208", cookie: "theme=dark; __Secure-auth.token=xyz" },
   { id: "probe-word-in-a-search",   host: "www.olive-ember.example", path: "/search?q=contact.php", ua: BROWSER,  ip: "203.0.113.209" },
   { id: "probe-path-in-a-redirect", host: "www.olive-ember.example", path: "/login?next=/wp-admin/", ua: BROWSER, ip: "203.0.113.210" },
+  { id: "flood-sitemap-rss",    host: "www.olive-ember.example",    path: "/sitemap.rss",          ua: BROWSER,   ip: "203.0.113.213" },
+  { id: "flood-sftp-config",    host: "fernhill-yoga.example",      path: "/sftp-config.json",     ua: BROWSER,   ip: "203.0.113.214" },
+  { id: "flood-agentic-sitemap", host: "shop.harbour-cycle.example", path: "/sitemap_agentic_discovery.xml", ua: BROWSER, ip: "203.0.113.215" },
+  { id: "robots-file",          host: "www.olive-ember.example",    path: "/robots.txt",           ua: BROWSER,   ip: "203.0.113.216" },
   { id: "api-route",            host: "www.olive-ember.example",    path: "/api/contact",          ua: BROWSER,   ip: "203.0.113.212" },
   { id: "old-wordpress-image-path", host: "shop.harbour-cycle.example", path: "/wp-content/uploads/logo.png", ua: BROWSER, ip: "203.0.113.211" },
 ];
@@ -60,13 +64,18 @@ const otherHost = await one({ ...burstReq, host: "fernhill-yoga.example" });
 // The cache key: the same page twice, then page two, then a tracking parameter. Page two must be
 // its own entry; the tracking parameter must not make one.
 const keyReq = { host: "www.olive-ember.example", ua: BROWSER, ip: "203.0.113.251" };
-const keyPath = `/journal-${Date.now()}`;
+const keyPath = `/blog/journal-${Date.now()}`;
 const first = await one({ ...keyReq, path: keyPath });
 const again = await one({ ...keyReq, path: keyPath });
 const pageTwo = await one({ ...keyReq, path: `${keyPath}?page=2` });
 const tracking = await one({ ...keyReq, path: `${keyPath}?utm_source=mail` });
+// A page name that does not exist: the app answers 404 once, and Nginx keeps that answer.
+const noPage = `/no-such-page-${Date.now()}`;
+const miss = await one({ ...keyReq, ip: "203.0.113.252", path: noPage });
+const kept = await one({ ...keyReq, ip: "203.0.113.252", path: noPage });
+const madeUpPage = { status: miss.status, first: miss.cache, again: kept.cache };
 const cacheKey = { first: first.cache, again: again.cache, pageTwo: pageTwo.cache, tracking: tracking.cache };
 
 fs.mkdirSync("lab/results", { recursive: true });
-fs.writeFileSync("lab/results/fixtures.json", JSON.stringify({ singles, cacheKey, burst: { sent: 20, passed, limited: burst.filter((b) => b.status === 429).length, otherHostStatus: otherHost.status } }, null, 2) + "\n");
-console.log(`fixtures: ${singles.map((s) => s.id + "=" + s.got.status).join(" ")} | cache key ${JSON.stringify(cacheKey)} | burst passed ${passed}/20, other host ${otherHost.status}`);
+fs.writeFileSync("lab/results/fixtures.json", JSON.stringify({ singles, cacheKey, madeUpPage, burst: { sent: 20, passed, limited: burst.filter((b) => b.status === 429).length, otherHostStatus: otherHost.status } }, null, 2) + "\n");
+console.log(`fixtures: ${singles.map((s) => s.id + "=" + s.got.status).join(" ")} | cache key ${JSON.stringify(cacheKey)} | made-up page ${JSON.stringify(madeUpPage)} | burst passed ${passed}/20, other host ${otherHost.status}`);

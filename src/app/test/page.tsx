@@ -79,7 +79,7 @@ export default function TestPage() {
       <section aria-labelledby="sent">
         <h2 id="sent" className="h2">What was sent</h2>
         <p className="prose mt-2 text-muted">
-          Customers and search crawlers are on the sites from the start. The fake crawlers, scanners and scraper swarm arrive {(layeredJson as { leadInSeconds?: number }).leadInSeconds ?? 0} seconds later and stay for {layered.seconds} seconds, the way a burst lands on sites already in use. The request counts differ by a few between the runs because each client starts at a random moment.
+          Customers and search crawlers are on the sites from the start. The fake crawlers, scanners, 404 flood and scraper swarm arrive {(layeredJson as { leadInSeconds?: number }).leadInSeconds ?? 0} seconds later and stay for {layered.seconds} seconds, the way a burst lands on sites already in use. The request counts differ by a few between the runs because each client starts at a random moment.
         </p>
         <div className="card scroll-x mt-5 p-0" role="region" aria-label="What was sent, table" tabIndex={0}>
           <table className="table min-w-[44rem]">
@@ -196,6 +196,12 @@ export default function TestPage() {
           <li>
             CrowdSec, the ban after five 404s and the browser challenge from the baseline were not reproduced; they act beside Nginx.{" "}
             <Link href="/config" className="link">The config page</Link> shows the CrowdSec scenario I would add, marked as not run.
+          </li>
+          <li>
+            In the baseline the 404 flood shows as refused, because the answer was a 404. Those 404s came from the app after it had done a
+            page&rsquo;s work, which is the cost the brief describes: read &ldquo;Reached the app&rdquo; for that row. In the layered run
+            the file-looking names never reach the app. Made-up page names without a file ending still do, once a minute each at most, and
+            they draw on the site&rsquo;s render budget; making that 404 cheap inside the app is in <Link href="/plan" className="link">the plan</Link>.
           </li>
           <li>
             The scraper swarm still got pages in the layered run. The aim of this layer is that customers and crawlers are served and the

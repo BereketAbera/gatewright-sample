@@ -9,6 +9,7 @@ type Fixture = { id: string; host: string; path: string; ua: string; ip: string;
 const fixtures = JSON.parse(fs.readFileSync(path.join(root, "lab/results/fixtures.json"), "utf8")) as {
   singles: Fixture[]; burst: { sent: number; passed: number; limited: number; otherHostStatus: number };
   cacheKey: { first: string; again: string; pageTwo: string; tracking: string };
+  madeUpPage: { status: number; first: string; again: string };
 };
 const asRequest = (f: Fixture): LabRequest => ({ host: f.host, path: f.path, userAgent: f.ua, ip: f.ip, cookie: f.cookie });
 
@@ -19,7 +20,8 @@ const expected: Record<string, number> = {
   "fake-googlebot": 403, "fake-bingbot": 403,
   "probe-wp-login": 444, "probe-env": 444, "probe-git": 444, "probe-php-query": 444, "probe-by-googlebot": 404,
   "unknown-hostname": 404, "php-in-a-word": 200, "probe-name-in-a-title": 200, "vendor-page": 200,
-  "probe-word-in-a-search": 200, "probe-path-in-a-redirect": 200, "old-wordpress-image-path": 200, "api-route": 200,
+  "probe-word-in-a-search": 200, "probe-path-in-a-redirect": 200, "old-wordpress-image-path": 404, "api-route": 200,
+  "flood-sitemap-rss": 404, "flood-sftp-config": 404, "flood-agentic-sitemap": 404, "robots-file": 200,
 };
 
 describe("the engine against what Nginx answered", () => {
@@ -44,6 +46,9 @@ describe("the engine against what Nginx answered", () => {
   });
   it("Nginx kept page two apart from page one, and ignored a tracking parameter", () => {
     expect(fixtures.cacheKey).toEqual({ first: "MISS", again: "HIT", pageTwo: "MISS", tracking: "HIT" });
+  });
+  it("Nginx kept the app's 404 for a made-up page name, so the second request cost nothing", () => {
+    expect(fixtures.madeUpPage).toEqual({ status: 404, first: "MISS", again: "HIT" });
   });
   it("lets 9 of 20 simultaneous requests through, as Nginx did", () => {
     const passed = limitReq([rules.perClient, rules.perAddress], Array(20).fill(0)).filter(Boolean).length;
@@ -80,6 +85,10 @@ describe("the engine's numbers are the config's numbers", () => {
     has('proxy_cache_key "$host$uri|$arg_page|$arg_q|$http_rsc|$arg__rsc"');
     has("proxy_ignore_headers Cache-Control Expires;");
     has("location /api/ {"); has("limit_conn conns 20;");
+    has("map $uri $not_a_page"); has('"~*\\.[a-z0-9]{2,5}$" 1;'); has("~/\\. 1;");
+    has("~^/(_next|api|\\.well-known)/ 0;");
+    has("~^/(robots\\.txt|sitemap\\.xml|favicon\\.ico|icon\\.svg|manifest\\.webmanifest|og\\.png)$ 0;");
+    has("proxy_cache_valid 404 1m;"); expect(rules.notFoundCacheSeconds).toBe(60);
     has("~*(googlebot|bingbot)");
   });
   it("every step quotes a directive that is in the config", () => {
@@ -109,12 +118,25 @@ describe("edges", () => {
   });
   it("probe patterns do not catch ordinary pages", () => {
     for (const p of ["/menu/phpless-pasta", "/vendors", "/vendor/acme", "/about?next=/menu", "/blog/git-basics", "/blog/wp-login-tips", "/environment", "/shop/wp-admin-themed-mug",
-      "/search?q=contact.php", "/login?next=/wp-admin/", "/wp-content/uploads/logo.png", "/offers?ref=/.env"]) {
+      "/search?q=contact.php", "/login?next=/wp-admin/", "/offers?ref=/.env"]) {
       expect(decide({ ...visitor, path: p }).status, p).toBe(200);
     }
     for (const p of ["/INDEX.PHP", "/a/b/.env.production", "/x.jsp?y=1", "/vendor/phpunit/eval-stdin.php", "/wp-content/plugins/x.php", "/wp-login", "/wp-admin/", "/.git/config", "/xmlrpc?x=1"]) {
       expect(decide({ ...visitor, path: p }).status, p).toBe(444);
     }
+  });
+  it("file-looking paths the app does not serve get Nginx's own 404; the app's files and pages pass", () => {
+    for (const p of ["/sitemap.rss", "/sftp-config.json", "/sitemap_agentic_discovery.xml", "/backup.zip", "/.DS_Store", "/.aws/credentials", "/dump.tar.gz", "/old/logo.png", "/wp-content/uploads/logo.png", "/about.html", "/feed.atom?x=1"]) {
+      const d = decide({ ...visitor, path: p });
+      expect([d.status, d.decidedBy], p).toEqual([404, "unknown-file"]);
+      expect(d.steps.find((s) => s.id === "app")!.result, p).toBe("not-reached");
+    }
+    for (const p of ["/robots.txt", "/sitemap.xml", "/favicon.ico", "/api/data.json", "/.well-known/security.txt", "/_next/static/chunk.js", "/blog/v1.2", "/blog/node.js-tips", "/menu", "/q?file=x.zip"]) {
+      expect(decide({ ...visitor, path: p }).status, p).toBe(200);
+    }
+    // A probe is still a probe: it is closed, not answered.
+    expect(decide({ ...visitor, path: "/.env" }).status).toBe(444);
+    expect(decide({ ...visitor, path: "/.git/config" }).status).toBe(444);
   });
   it("a probe from a verified crawler gets 404, not a closed connection, and before the hostname is looked at", () => {
     const d = decide({ host: "nobody.example", path: "/.env", userAgent: "Googlebot", ip: "66.249.66.1" });

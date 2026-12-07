@@ -36,6 +36,11 @@ const NOTES: { anchor: string; title: string; text: string }[] = [
     text: "Paths no customer site has, matched on the path alone and never on the query string. The connection is closed on the first request, before any limit is counted. A verified crawler gets a plain 404 instead.",
   },
   {
+    anchor: "map $uri $not_a_page",
+    title: "URLs that cannot be a page",
+    text: "The flood in the brief asks for names such as /sitemap.rss and /sftp-config.json. Pages here have no file ending and the app serves a short list of real files, so Nginx answers every other file-looking URL with its own 404. The app is never asked, whatever address the request comes from.",
+  },
+  {
     anchor: "$http_rsc\" $kind",
     title: "Pages and navigation data",
     text: "Next.js fetches small data files as links come into view. They are counted on their own, looser allowance, so a link-heavy page cannot use up a real reader's pages, and adding the header does not get a scraper out of being counted.",

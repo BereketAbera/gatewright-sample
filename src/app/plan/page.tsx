@@ -38,10 +38,10 @@ const edge = [
 const guidance = [
   { source: "NGINX, rate limiting", href: "https://blog.nginx.org/blog/rate-limiting-nginx", says: "Use burst with nodelay for most sites. Exempt known-good clients with an empty key. Try limits with dry run before enforcing.", here: "Followed. Verified crawlers are exempt by an empty key, and the plan starts log-only: dry run for the limits, and a switch that turns the refusals into log lines." },
   { source: "NGINX, caching dynamic pages", href: "https://blog.nginx.org/blog/benefits-of-microcaching-nginx", says: "A very short cache with a lock, stale serving and upstream keepalive absorbs repeated reads.", here: "Followed: 15 seconds, one request refreshes, the rest get the last good copy." },
-  { source: "OWASP, denial of service", href: "https://cheatsheetseries.owasp.org/cheatsheets/Denial_of_Service_Cheat_Sheet.html", says: "Rate limits, timeouts on reading a request, size caps, caching, and degrading gracefully.", here: "Added after this read: request timeouts, a body size cap, and resetting stalled connections." },
+  { source: "OWASP, denial of service", href: "https://cheatsheetseries.owasp.org/cheatsheets/Denial_of_Service_Cheat_Sheet.html", says: "Rate limits, timeouts on reading a request, size caps, caching, and degrading gracefully.", here: "Followed: request timeouts, a body size cap, stalled connections reset, a short cache, and the last good copy when a budget is spent." },
   { source: "OWASP, bot management", href: "https://cheatsheetseries.owasp.org/cheatsheets/Bot_Management_and_Anti-Automation_Cheat_Sheet.html", says: "Layers, limits by address and by network, a bait path, logging every decision, CAPTCHA as a last resort. It prefers slowing a client to blocking it on one signal.", here: "Mostly followed. One difference: a request for /.env or /wp-login on a platform that serves neither is closed at once, because it is not a weak signal. The pattern runs log-only first to catch a customer path it would hit." },
   { source: "Google, verifying crawlers", href: "https://developers.google.com/search/docs/crawling-indexing/verifying-googlebot", says: "Verify by reverse and forward DNS, or against the published address ranges. A user agent proves nothing.", here: "Followed with the published ranges. The sample holds two of them as a snapshot; production refreshes the full lists daily." },
-  { source: "Next.js, self-hosting", href: "https://nextjs.org/docs/app/guides/self-hosting", says: "Put a reverse proxy in front for slow connections, payload limits and rate limiting. A cache must keep what tells a page from navigation data.", here: "Followed. The cache key was corrected after this read to keep the rsc header and parameter." },
+  { source: "Next.js, self-hosting", href: "https://nextjs.org/docs/app/guides/self-hosting", says: "Put a reverse proxy in front for slow connections, payload limits and rate limiting. A cache must keep what tells a page from navigation data.", here: "Followed. The cache key keeps the rsc header and parameter, so a page and its navigation data never share an entry." },
   { source: "CrowdSec, scenarios", href: "https://docs.crowdsec.net/docs/next/log_processor/scenarios/format", says: "A trigger scenario fires on a single event. The stock probing scenario is a bucket that fills over several requests.", here: "The scenario in this sample is a trigger. Written, not run." },
   { source: "AWS and Google SRE, fairness between tenants", href: "https://sre.google/sre-book/handling-overload/", says: "Give each tenant a quota, shed load cheaply, and send errors only to the tenant that is over.", here: "The render budget per customer site. When it is spent the answer is 503 with Retry-After, or the last good copy." },
 ];
@@ -75,7 +75,7 @@ export default function PlanPage() {
                 Cloudflare&apos;s firewall only sees hostnames that pass through the platform&apos;s Cloudflare zone. A customer who points their own domain at the server goes around it, and so does any bot that finds the server&apos;s address.
               </p>
               <p>
-                Cloudflare for SaaS closes that gap. Each customer domain becomes a custom hostname on the platform&apos;s zone: the customer adds one CNAME record, Cloudflare issues the certificate, and the zone&apos;s rules apply to their traffic as they do to the platform&apos;s own subdomains.
+                Cloudflare for SaaS closes that gap. Each customer domain becomes a custom hostname on the platform&apos;s zone: the customer adds one CNAME record at whichever DNS provider they already use, Cloudflare issues the certificate, and the zone&apos;s rules apply to their traffic as they do to the platform&apos;s own subdomains.
               </p>
               <p>
                 Then the server stops answering anyone else. Cloudflare rates two ways of doing that as its strongest: a Tunnel, or Authenticated Origin Pulls, where Nginx only accepts connections that present Cloudflare&apos;s certificate. Accepting Cloudflare&apos;s published address ranges at the firewall is the simpler minimum. Either way Nginx reads the visitor&apos;s address from <code className="code-inline">CF-Connecting-IP</code>, as the sample&apos;s config does.
@@ -112,9 +112,10 @@ export default function PlanPage() {
       </section>
 
       <section aria-labelledby="app" className="space-y-4">
-        <h2 id="app" className="h2">Four changes in the Next.js app</h2>
+        <h2 id="app" className="h2">Five changes in the Next.js app</h2>
         <div className="grid gap-4 md:grid-cols-2">
           {[
+            { t: "Make a 404 cheap", d: "The brief says the bots ask for URLs that do not exist and nearly all end in 404. If the app looks up the customer and the page before it can say so, a made-up URL costs as much as a real page, and 800 a minute is enough to hurt. Nginx takes the file-looking ones (in the sample). For the rest, the app should decide an unknown page in proxy.ts from a route table held in memory, before any rendering or database call, and send a small static 404 that Nginx may cache." },
             { t: "Mark public pages cacheable", d: "Next.js sends private, no-store on server-rendered pages. The sample tells Nginx to ignore that for anonymous visitors. The better fix is in the app: public pages are rendered so that Next.js marks them cacheable, personal pages stay private, and neither Nginx nor the edge has to guess. The cache key keeps what Next.js needs to tell a page from navigation data, as the sample's does." },
             { t: "A session Nginx can trust", d: "The sample treats any cookie whose name looks like a session as signed in: it skips the cache and is counted against a second budget for the same site. A made-up cookie cannot get past the ceiling, but it can spend that site's member budget. The lasting fix is a signed value Nginx can verify, or a header the app sets after it has verified the session." },
             { t: "Refuse probes in the app too", d: "The sample's proxy.ts refuses the same probe paths before any page code runs. It is the last line, for a request that reaches the app by a route nobody planned for. This site runs it: try /wp-login.php." },
@@ -162,7 +163,7 @@ export default function PlanPage() {
       <section aria-labelledby="std" className="space-y-4">
         <h2 id="std" className="h2">Checked against published guidance</h2>
         <p className="prose">
-          After the test I read the sample against what the main sources recommend. This is where it agrees, what I changed because of it, and where I chose differently.
+          The sample, line by line against what the main sources recommend: where it follows them, and the one place it chooses differently.
         </p>
         <div className="card scroll-x p-0" role="region" aria-label="Published guidance compared with the sample, table" tabIndex={0}>
           <table className="table min-w-[760px]">

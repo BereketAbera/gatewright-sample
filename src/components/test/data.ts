@@ -30,6 +30,7 @@ export const TRAFFIC: TrafficClass[] = [
   { id: "crawler", label: "Verified search crawlers", kind: "crawler", asks: () => "Googlebot from an address inside Google's published range." },
   { id: "fake", label: "Fake search crawlers", kind: "automation", asks: () => "Googlebot's user agent from other addresses, walking catalog pages." },
   { id: "scanner", label: "Vulnerability scanners", kind: "hostile", asks: () => "Requests for /wp-login.php, /.env, /.git/config and similar." },
+  { id: "flood", label: "404 flood", kind: "hostile", asks: () => "URLs that do not exist, such as /sitemap.rss and /sftp-config.json or a made-up page name, with a browser's user agent and a new address for every request. About 840 a minute, as in the brief." },
   { id: "swarm", label: "Scraper swarm", kind: "automation", asks: (clients) => `${clients} addresses, each asking for a different catalog page every time with a random query string.` },
 ];
 
