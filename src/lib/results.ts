@@ -2,12 +2,15 @@
 // by hand: every number comes from the files the replay wrote.
 import baselineJson from "../../lab/results/baseline.json";
 import layeredJson from "../../lab/results/layered.json";
+import fixturesJson from "../../lab/results/fixtures.json";
 
 export type ClassResult = { clients: number; sent: number; status: Record<string, number>; servedFromCache: number; reachedApp: number; p50ms: number | null; p95ms: number | null; maxMs: number | null };
 export type Run = { name: string; seconds: number; app: { rendered: number; byClass: Record<string, number>; longestQueue: number; answeredAgainAfterMs?: number }; classes: Record<string, ClassResult> };
 
 export const baseline = baselineJson as unknown as Run;
 export const layered = layeredJson as unknown as Run;
+/** How many single requests were sent to the real Nginx and recorded for the engine's tests. */
+export const recordedRequests = (fixturesJson as { singles: unknown[] }).singles.length;
 
 const served = (r: Run, cls: string) => r.classes[cls]?.status["200"] ?? 0;
 const sent = (r: Run, cls: string) => r.classes[cls]?.sent ?? 0;

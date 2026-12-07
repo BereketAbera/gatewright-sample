@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Inspector } from "@/components/inspector";
+import { recordedRequests } from "@/lib/results";
 
 export const metadata = { title: "Inspect a request" };
 
@@ -18,7 +19,7 @@ export default function InspectPage() {
         <p className="h3">How far to trust this page</p>
         <p className="small mt-2">
           Nginx makes the decisions in production, not this page. The rules here are a second copy of <Link href="/config" className="link">layered.conf</Link>, kept honest by tests:
-          14 recorded requests and one burst were sent to the real Nginx, and the copy must give the same answer for each. The tests also check that every rate, burst, address range and
+          {recordedRequests} recorded requests, one burst and a cache-key check were sent to the real Nginx, and the copy must give the same answer for each. The tests also check that every rate, burst, address range and
           pattern on this page appears in the config file. The cache and the render budget depend on what other visitors are doing, so the page says when they apply, not what they would answer.
         </p>
       </section>
